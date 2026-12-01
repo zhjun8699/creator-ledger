@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>業配與電商收入管家</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"DM Sans"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            cream: {
+              50: '#FAF7F2',
+              100: '#F3EDE2',
+              200: '#E6DCCB',
+              300: '#D5C5AD',
+            },
+            coffee: {
+              400: '#A68A71',
+              500: '#8C6D53',
+              600: '#6E523B',
+              700: '#4A3728',
+              800: '#33251B',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #FAF7F2; color: #4A3728; -webkit-tap-highlight-color: transparent; }
+    .glass-card { background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(12px); border: 1px solid rgba(230, 220, 203, 0.85); }
+    .lock-screen-bg { background: radial-gradient(circle at top, #F3EDE2 0%, #FAF7F2 60%, #E6DCCB 100%); }
+
+    .unified-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: 42px;
+      padding: 0 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #4A3728;
+      background-color: #ffffff;
+      border: 1px solid #E6DCCB;
+      border-radius: 0.75rem;
+      box-sizing: border-box;
+      transition: border-color 0.2s;
+    }
+    .unified-box:focus-within {
+      border-color: #8C6D53;
+      outline: none;
+    }
+    .unified-input {
+      width: 100%;
+      height: 42px;
+      padding: 0 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #4A3728;
+      background-color: #ffffff;
+      border: 1px solid #E6DCCB;
+      border-radius: 0.75rem;
+      box-sizing: border-box;
+      display: block;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .unified-input:focus {
+      border-color: #8C6D53;
+      outline: none;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .animate-shake { animation: shake 0.25s ease-in-out 2; }
+
+    /* 隱藏橫向捲軸但保留滑動體驗 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen pb-14 selection:bg-coffee-400 selection:text-white">
+
+  <!-- ================= Toast 提示訊息 ================= -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] pointer-events-none transition-all duration-300 opacity-0 -translate-y-2 w-max max-w-[90vw]">
+    <div class="px-4 py-2.5 rounded-2xl shadow-lg text-xs font-bold flex items-center gap-2 bg-coffee-800 text-cream-50 border border-coffee-600">
+      <span id="toastText" class="truncate">提示訊息</span>
+    </div>
+  </div>
+
+  <!-- ================= 自訂確認彈窗 ================= -->
+  <div id="confirmModal" class="fixed inset-0 z-[110] hidden bg-coffee-800/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-cream-50 w-full max-w-xs rounded-3xl p-5 shadow-xl border border-cream-200 space-y-4 text-center">
+      <div class="w-11 h-11 rounded-2xl bg-cream-200 text-coffee-700 mx-auto flex items-center justify-center text-lg font-bold">?</div>
+      <div class="space-y-1">
+        <h4 id="confirmTitle" class="font-bold text-sm text-coffee-800">確認操作</h4>
+        <p id="confirmMessage" class="text-xs text-coffee-500 leading-relaxed">確定要執行此動作嗎？</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button onclick="closeConfirmModal(false)" class="py-2.5 rounded-xl bg-cream-200 hover:bg-cream-300 text-coffee-700 text-xs font-bold transition">取消</button>
+        <button onclick="closeConfirmModal(true)" class="py-2.5 rounded-xl bg-coffee-700 hover:bg-coffee-800 text-cream-50 text-xs font-bold transition">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 🔒 鎖定畫面 ================= -->
+  <div id="lockScreen" class="fixed inset-0 z-[100] lock-screen-bg flex flex-col items-center justify-between p-6 select-none transition-opacity duration-300">
+    <div class="w-full max-w-xs text-center mt-6">
+      <div class="w-14 h-14 rounded-2xl bg-coffee-700 text-cream-50 mx-auto flex items-center justify-center shadow-md mb-3">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 005 0M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 12h2a2 2 0 002-2v-2"/>
+        </svg>
+      </div>
+      <h2 class="font-bold text-lg text-coffee-800 tracking-tight">Creator Ledger 私密鎖定</h2>
+      <p id="lockSubtitle" class="text-xs text-coffee-500 mt-1">請使用 Face ID 或輸入 4 位數 PIN 碼解鎖</p>
+
+      <div id="pinDots" class="flex items-center justify-center gap-4 my-5">
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-coffee-600 transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-coffee-600 transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-coffee-600 transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-coffee-600 transition-all"></span>
+      </div>
+    </div>
+
+    <div class="w-full max-w-[280px] space-y-4 mb-4">
+      <div class="grid grid-cols-3 gap-3">
+        <button onclick="pressPin('1')" class="h-14 rounded-2xl glass-card text-xl font-bold text-coffee-800 active:bg-cream-200 transition shadow-2xs">1</button>
+        <button onclick="pressPin('2')" class="h-14 rounded-2xl glass-card text-xl font-bold text-coffee-800 active:bg-cream-200 transition shadow-2xs">2</button>
+        <button onclick="pressPin('3')" class="h-14 rounded-2xl glass-card text-xl font-bold text-coffee-800 active:bg-cream-200 transition shadow-2xs">3</button>
+        <button onclick="pressPin('4')" class="h-14 rounded-2xl glass-card text-xl font-bold text-coffee-800 active:bg-cream-200 transition shadow-2xs">4</button>
+        <button onclick="pressPin('5')" class="h-14 rounded-2xl glass-card text-xl font-bold text-coffee-800 active:bg-cream-200 transition shadow-2xs">5</button>
+        <button onclick="pressPin('6')" class="h-14 rounded-2xl glass-card text-xl font-bold text-coffee-800 active:bg-cream-200 transition shadow-2xs">6</button>
+        <button onclick="pressPin('7')" class="h-14 rounded-2xl glass-card text-xl font-bold text-coffee-800 active:bg-cream-200 transition shadow-2xs">7</button>
+        <button onclick="pressPin('8')" class="h-14 rounded-2xl glass-card text-xl font-bold text-coffee-800 active:bg-cream-200 transition shadow-2xs">8</button>
+        <button onclick="pressPin('9')" class="h-14 rounded-2xl glass-card text-xl font-bold text-coffee-800 active:bg-cream-200 transition shadow-2xs">9</button>
+
+        <button onclick="triggerBiometricLogin()" id="btnBioLogin" class="h-14 rounded-2xl bg-coffee-600 text-cream-50 flex flex-col items-center justify-center active:scale-95 transition shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 005 0M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 12h2a2 2 0 002-2v-2"/>
+          </svg>
+          <span class="text-[9px] mt-0.5 font-medium">Face ID</span>
+        </button>
+
+        <button onclick="pressPin('0')" class="h-14 rounded-2xl glass-card text-xl font-bold text-coffee-800 active:bg-cream-200 transition shadow-2xs">0</button>
+
+        <button onclick="backspacePin()" class="h-14 rounded-2xl glass-card text-base font-bold text-coffee-600 flex items-center justify-center active:bg-cream-200 transition shadow-2xs">
+          ⌫
+        </button>
+      </div>
+
+      <p class="text-[11px] text-center text-coffee-400" id="lockFooterHint">初次使用請輸入 4 位數字作為解鎖 PIN 碼</p>
+    </div>
+  </div>
+
+  <!-- ================= 主導覽列 ================= -->
+  <header class="sticky top-0 z-30 glass-card px-2.5 py-2.5 shadow-sm">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-1.5">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <div class="w-7 h-7 rounded-lg bg-coffee-600 text-cream-50 flex items-center justify-center font-bold text-sm shadow-2xs shrink-0">
+          C
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-bold text-xs tracking-tight text-coffee-800 leading-tight truncate">Creator Ledger</h1>
+          <p class="text-[9px] text-coffee-500 font-medium flex items-center gap-1 truncate">
+            <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0 inline-block"></span>
+            <span id="syncStatusText" class="truncate">本機模式</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <button onclick="lockAppNow()" class="p-1.5 rounded-lg bg-cream-100 text-coffee-700 text-xs transition" title="鎖定">🔒</button>
+        <button onclick="openSecurityModal()" class="px-2 py-1.5 rounded-lg bg-cream-100 text-coffee-700 text-[10px] font-medium transition">👤 Face ID</button>
+        <button onclick="openSyncModal()" class="px-2 py-1.5 rounded-lg border border-cream-200 bg-white text-coffee-600 text-[10px] font-medium transition">☁️ 雲端</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-3 pt-3 space-y-4">
+
+    <!-- 頂部快速操作列 -->
+    <section class="flex gap-2">
+      <button onclick="openBankModal()" class="flex-1 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 border border-amber-200/80 text-amber-900 font-bold text-xs shadow-2xs flex items-center justify-center gap-1 active:scale-[0.98] transition">
+        <span>🏦 銀行帳號</span>
+      </button>
+      <button onclick="openAddModal()" class="flex-[1.6] py-2.5 rounded-2xl bg-coffee-700 hover:bg-coffee-800 text-cream-50 font-bold text-xs shadow-sm flex items-center justify-center gap-1 active:scale-[0.98] transition">
+        <span>＋ 新增收入／業配紀錄</span>
+      </button>
+    </section>
+
+    <!-- 期間篩選條（全部時間 / 按年份 / 按月份） -->
+    <section class="glass-card rounded-2xl p-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-1 bg-cream-100 p-0.5 rounded-xl border border-cream-200">
+        <button onclick="setPeriodMode('ALL')" id="periodBtnAll" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-coffee-600 text-white transition">全部時間</button>
+        <button onclick="setPeriodMode('YEAR')" id="periodBtnYear" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-coffee-600 transition">按年份</button>
+        <button onclick="setPeriodMode('MONTH')" id="periodBtnMonth" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-coffee-600 transition">按月份</button>
+      </div>
+      <div id="periodSelectorWrap" class="hidden flex items-center gap-1.5">
+        <select id="periodYearSelect" onchange="renderAll()" class="bg-white border border-cream-200 rounded-xl px-2.5 py-1 text-xs font-bold text-coffee-700 focus:outline-none"></select>
+        <select id="periodMonthSelect" onchange="renderAll()" class="hidden bg-white border border-cream-200 rounded-xl px-2.5 py-1 text-xs font-bold text-coffee-700 focus:outline-none">
+          <option value="01">1月</option><option value="02">2月</option><option value="03">3月</option>
+          <option value="04">4月</option><option value="05">5月</option><option value="06">6月</option>
+          <option value="07">7月</option><option value="08">8月</option><option value="09">9月</option>
+          <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+        </select>
+      </div>
+      <span id="periodSummaryBadge" class="text-[10px] font-bold text-coffee-500 px-2">顯示全部紀錄</span>
+    </section>
+
+    <!-- 4 格統計看板（2x2 響應式） -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+      <div class="col-span-2 bg-gradient-to-br from-coffee-600 to-coffee-700 text-cream-50 rounded-2xl p-3.5 shadow-md flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] text-cream-200 font-medium">實領已入帳總額 (NT$)</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/15 text-cream-100" id="totalCountBadge">0 筆紀錄</span>
+        </div>
+        <div class="text-2xl sm:text-3xl font-bold tracking-tight mt-1" id="statReceivedTotal">$0</div>
+        <div class="flex items-center justify-between text-[11px] text-cream-200 mt-2 pt-2 border-t border-white/10 gap-2">
+          <span class="truncate">待收款：<strong class="text-amber-200" id="statPendingTotal">$0</strong></span>
+          <span class="truncate" id="statOverdueWrap">逾期：<strong id="statOverdueText" class="text-cream-100">0 筆 ($0)</strong></span>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-3 shadow-2xs flex flex-col justify-between">
+        <span class="text-[11px] text-coffee-400 font-medium">扣除自費淨賺 / 累計扣款</span>
+        <div class="text-xl font-bold text-coffee-800 mt-1 truncate" id="statRealProfit">$0</div>
+        <div class="text-[11px] text-coffee-500 font-medium truncate mt-1" id="statTotalDeduction">累計扣款 $0</div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-3 shadow-2xs flex flex-col justify-between">
+        <span class="text-[11px] text-coffee-400 font-medium">收款達成率</span>
+        <div class="text-xs font-bold text-coffee-700 mt-1 truncate" id="statReceiveRatio">已入帳 0%</div>
+        <div class="w-full bg-cream-200 h-2 rounded-full overflow-hidden mt-2">
+          <div id="statReceiveBar" class="bg-coffee-500 h-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 🍩 收入來源配置圓餅圖 -->
+    <section id="pieChartSection" class="hidden glass-card rounded-2xl p-4 shadow-2xs">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-xs font-bold text-coffee-800 flex items-center gap-1.5">
+          <span>🍩 收入來源配置圓餅圖</span>
+        </h3>
+        <span class="text-[10px] text-coffee-400">依實領淨額比例計算</span>
+      </div>
+      <div class="flex flex-col sm:flex-row items-center gap-5">
+        <div class="relative w-32 h-32 rounded-full shrink-0 flex items-center justify-center shadow-inner" id="donutChart">
+          <div class="w-20 h-20 rounded-full bg-cream-50 flex flex-col items-center justify-center text-center shadow-2xs px-1">
+            <span class="text-[9px] text-coffee-400">最大來源</span>
+            <span class="text-[11px] font-bold text-coffee-800 truncate max-w-[68px]" id="topPieName">-</span>
+            <span class="text-[10px] font-semibold text-coffee-500" id="topPiePct">0%</span>
+          </div>
+        </div>
+        <div id="pieLegend" class="w-full grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- 📊 月度收入統計（實收 vs. 應收） -->
+    <section class="glass-card rounded-2xl p-4 shadow-2xs space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-xs font-bold text-coffee-800 flex items-center gap-1.5">
+            <span>📊 <span id="chartYearTitle">2026</span> 年度月度收入統計</span>
+          </h3>
+          <p class="text-[10px] text-coffee-400 mt-0.5">點擊任一月份柱狀即可直接篩選該月明細</p>
+        </div>
+        <div class="flex items-center gap-3 text-[10px] font-medium">
+          <span class="flex items-center gap-1 text-coffee-700"><span class="w-2.5 h-2.5 rounded-sm bg-coffee-600 inline-block"></span>已入帳實領</span>
+          <span class="flex items-center gap-1 text-amber-700"><span class="w-2.5 h-2.5 rounded-sm bg-amber-300 inline-block"></span>待收款應收</span>
+        </div>
+      </div>
+
+      <!-- 1月~12月橫向可捲動柱狀圖 -->
+      <div class="overflow-x-auto no-scrollbar pb-1">
+        <div id="monthlyBarChart" class="grid grid-cols-12 gap-1.5 min-w-[460px] items-end h-32 pt-4 px-1 border-b border-cream-200"></div>
+      </div>
+
+      <!-- 年度累計摘要（報稅參考） -->
+      <div class="flex items-center justify-between text-[11px] bg-cream-100/70 px-3 py-2 rounded-xl border border-cream-200/70">
+        <span class="text-coffee-600">全年累計應收：<strong id="annualTotalReceivable" class="text-coffee-800">$0</strong></span>
+        <span class="text-coffee-600">全年已入帳：<strong id="annualTotalReceived" class="text-emerald-700">$0</strong></span>
+      </div>
+    </section>
+
+    <!-- 三大核心分頁 Tabs -->
+    <div class="flex items-center justify-between border-b border-cream-200 pb-2 overflow-x-auto no-scrollbar">
+      <div class="flex gap-1.5 shrink-0">
+        <button onclick="switchTab('pending')" id="tab-pending" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-coffee-600 text-white shadow-2xs transition flex items-center gap-1.5">
+          <span>⏳ 待收款追蹤</span>
+          <span id="pendingTabBadge" class="px-1.5 py-0.2 rounded-full bg-orange-500 text-white text-[10px] font-bold">0</span>
+        </button>
+        <button onclick="switchTab('banks')" id="tab-banks" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-cream-100 text-coffee-600 hover:bg-cream-200 transition">
+          🏦 各銀行彙總
+        </button>
+        <button onclick="switchTab('history')" id="tab-history" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-cream-100 text-coffee-600 hover:bg-cream-200 transition">
+          📝 全部明細
+        </button>
+      </div>
+    </div>
+
+    <!-- 分頁 1：⏳ 待收款追蹤 -->
+    <section id="view-pending" class="space-y-3">
+      <div id="pendingEmpty" class="glass-card rounded-2xl p-8 text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-cream-100 text-coffee-400 mx-auto flex items-center justify-center text-xl">✨</div>
+        <div class="text-sm font-bold text-coffee-700">目前沒有待收款項</div>
+        <p class="text-xs text-coffee-400 max-w-xs mx-auto">所有合作案都已順利入帳！點擊上方「＋ 新增收入／業配紀錄」建立新的合作案。</p>
+      </div>
+      <div id="pendingGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- 分頁 2：🏦 各銀行彙總 -->
+    <section id="view-banks" class="hidden space-y-3">
+      <div id="banksOverviewEmpty" class="glass-card rounded-2xl p-8 text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-cream-100 text-coffee-400 mx-auto flex items-center justify-center text-xl">🏦</div>
+        <div class="text-sm font-bold text-coffee-700">尚無銀行入帳紀錄</div>
+        <p class="text-xs text-coffee-400 max-w-xs mx-auto">新增紀錄並指定收款帳號後，這裡會自動彙整各家銀行的實收與待入帳金額。</p>
+      </div>
+      <div id="banksOverviewGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- 分頁 3：📝 全部明細 -->
+    <section id="view-history" class="hidden space-y-3">
+      <div class="bg-cream-100/60 p-2.5 rounded-2xl border border-cream-200 space-y-2">
+        <div class="flex gap-2">
+          <input type="text" id="filterSearch" oninput="renderAll()" placeholder="🔍 搜尋合作項目、窗口備註..." class="flex-1 bg-white border border-cream-200 rounded-xl px-3 py-1.5 text-xs text-coffee-700 focus:outline-none focus:border-coffee-500">
+          <button onclick="exportCSV()" class="bg-white border border-cream-200 hover:bg-cream-100 rounded-xl px-3 py-1.5 text-xs text-coffee-700 font-bold transition shrink-0">
+            📥 匯出 CSV
+          </button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <select id="filterCategory" onchange="renderAll()" class="bg-white border border-cream-200 rounded-xl px-2 py-1.5 text-xs text-coffee-700 font-medium focus:outline-none">
+            <option value="ALL">全部收入分類</option>
+            <option value="廠商業配">廠商業配</option>
+            <option value="電商獎金">電商獎金</option>
+            <option value="分潤／團購">分潤／團購</option>
+            <option value="固定接案">固定接案</option>
+            <option value="其他收入">其他收入</option>
+          </select>
+          <select id="filterStatus" onchange="renderAll()" class="bg-white border border-cream-200 rounded-xl px-2 py-1.5 text-xs text-coffee-700 font-medium focus:outline-none">
+            <option value="ALL">全部收款狀態</option>
+            <option value="PAID">已入帳</option>
+            <option value="PENDING">待入帳</option>
+            <option value="OVERDUE">已逾期</option>
+          </select>
+          <select id="filterTaxDoc" onchange="renderAll()" class="bg-white border border-cream-200 rounded-xl px-2 py-1.5 text-xs text-coffee-700 font-medium focus:outline-none">
+            <option value="ALL">全部勞報單狀態</option>
+            <option value="未填勞報單">未填勞報單</option>
+            <option value="已寄出勞報單">已寄出勞報單</option>
+            <option value="已開發票">已開發票</option>
+            <option value="免填">免填</option>
+          </select>
+          <select id="filterBank" onchange="renderAll()" class="bg-white border border-cream-200 rounded-xl px-2 py-1.5 text-xs text-coffee-700 font-medium focus:outline-none">
+            <option value="ALL">全部收款銀行</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl overflow-hidden shadow-2xs">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-cream-200 bg-cream-100/60 text-[11px] text-coffee-500 font-semibold whitespace-nowrap">
+                <th class="py-3 px-3">發文日期</th>
+                <th class="py-3 px-3">分類 / 項目 / 勞報單</th>
+                <th class="py-3 px-2 text-right">稿費 / 商品費</th>
+                <th class="py-3 px-2 text-right">扣款 / 實領</th>
+                <th class="py-3 px-3">預計 / 實際收款日</th>
+                <th class="py-3 px-3">收款銀行</th>
+                <th class="py-3 px-2 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody" class="divide-y divide-cream-100 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= 彈窗 1：新增 / 編輯收入紀錄 ================= -->
+  <div id="addModal" class="fixed inset-0 z-50 hidden bg-coffee-800/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-4 sm:p-6 shadow-xl border border-cream-200 space-y-3.5 max-h-[92vh] overflow-y-auto">
+
+      <div class="flex items-center justify-between border-b border-cream-200 pb-3">
+        <h3 id="recModalTitle" class="font-bold text-base text-coffee-800">新增收入／業配紀錄</h3>
+        <button onclick="closeAddModal()" class="w-8 h-8 rounded-full bg-cream-100 hover:bg-cream-200 text-coffee-600 flex items-center justify-center text-base font-bold shrink-0 transition">✕</button>
+      </div>
+
+      <!-- 常用項目快捷鍵區塊 -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label class="block text-[11px] text-coffee-400 font-medium">常用項目模板（點擊帶入，可自由刪除 ✕）</label>
+          <button type="button" onclick="openTemplateModal()" class="text-[11px] text-coffee-600 hover:text-coffee-800 font-bold underline">+ 新增模板</button>
+        </div>
+        <div class="flex flex-wrap gap-1.5" id="quickTemplatesContainer"></div>
+      </div>
+
+      <form id="recForm" onsubmit="saveRecord(event)" class="space-y-3">
+        <!-- 1. 收入分類 & 3. 發文日期 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-coffee-600 mb-1">收入分類</label>
+            <div class="unified-box">
+              <span id="recCategoryDisplay" class="truncate">廠商業配</span>
+              <span class="text-coffee-500 text-xs shrink-0">▾</span>
+              <select id="recCategory" onchange="syncSelectText('recCategory','recCategoryDisplay')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                <option value="廠商業配">廠商業配</option>
+                <option value="電商獎金">電商獎金</option>
+                <option value="分潤／團購">分潤／團購</option>
+                <option value="固定接案">固定接案</option>
+                <option value="其他收入">其他收入</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-coffee-600 mb-1">發文／結算日期</label>
+            <div class="unified-box">
+              <span id="recPostDateDisplay" class="truncate">2026年12月01日</span>
+              <span class="text-coffee-400 text-xs shrink-0">📅</span>
+              <input type="date" id="recPostDate" required onchange="syncDateText('recPostDate','recPostDateDisplay')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 合作項目 & 4. 勞報單狀態 -->
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-medium text-coffee-600 mb-1">合作項目（必填）</label>
+            <input type="text" id="recProjectName" placeholder="例：OO品牌精華液 Reels" required class="unified-input">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-coffee-600 mb-1">勞報單／發票</label>
+            <div class="unified-box">
+              <span id="recTaxDocDisplay" class="truncate">未填勞報單</span>
+              <span class="text-coffee-500 text-xs shrink-0">▾</span>
+              <select id="recTaxDoc" onchange="syncSelectText('recTaxDoc','recTaxDocDisplay')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                <option value="未填勞報單">未填勞報單</option>
+                <option value="已寄出勞報單">已寄出勞報單</option>
+                <option value="已開發票">已開發票</option>
+                <option value="免填">免填</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5~8. 金額、商品費、扣款與即時試算面板 -->
+        <div class="p-3 rounded-2xl bg-cream-100/80 border border-cream-200 space-y-2.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="min-w-0">
+              <label class="block text-xs font-medium text-coffee-600 mb-1">稿費／獎金 (NT$)</label>
+              <input type="number" step="1" min="0" id="recFee" oninput="recalcAmounts()" placeholder="例: 6500" required class="unified-input">
+            </div>
+            <div class="min-w-0">
+              <label class="block text-xs font-medium text-coffee-600 mb-1">商品購買費 (NT$)</label>
+              <input type="number" step="1" min="0" id="recProductCost" value="0" oninput="recalcAmounts()" placeholder="例: 1200" class="unified-input">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-medium text-coffee-500 mb-1">商品購買費性質</label>
+            <div class="unified-box">
+              <span id="recProductModeDisplay" class="truncate">廠商報銷（加入應收）</span>
+              <span class="text-coffee-500 text-xs shrink-0">▾</span>
+              <select id="recProductMode" onchange="syncSelectText('recProductMode','recProductModeDisplay'); recalcAmounts();" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                <option value="reimburse">廠商報銷（加入應收）</option>
+                <option value="cost">自費成本（從淨利扣除）</option>
+                <option value="info">僅記錄（不計入帳務）</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 匯費與稅費扣除 + 4 個快捷試算鈕 -->
+          <div class="space-y-1.5 pt-1 border-t border-cream-200/80">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-medium text-coffee-600">匯費與稅費扣除 (NT$)</label>
+              <input type="number" step="1" min="0" id="recDeduction" value="0" oninput="recalcAmounts()" class="w-24 px-2.5 py-1 text-right rounded-lg bg-white border border-cream-200 text-xs font-bold text-coffee-800 focus:outline-none">
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="applyQuickDeduction('remit')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-200 text-[10px] font-bold text-coffee-700 transition">匯費 -15</button>
+              <button type="button" onclick="applyQuickDeduction('nhi')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-200 text-[10px] font-bold text-coffee-700 transition">二代健保 2.11%</button>
+              <button type="button" onclick="applyQuickDeduction('tax')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-200 text-[10px] font-bold text-coffee-700 transition">所得稅 10%</button>
+              <button type="button" onclick="applyQuickDeduction('zero')" class="px-2 py-1 rounded-lg bg-cream-200/70 hover:bg-cream-200 text-[10px] font-bold text-coffee-500 transition">歸零</button>
+            </div>
+          </div>
+
+          <!-- 即時金額試算結果 -->
+          <div class="pt-2 border-t border-cream-200 space-y-1 text-xs">
+            <div class="flex items-center justify-between text-coffee-600">
+              <span>廠商應付金額：</span>
+              <span id="previewReceivable" class="font-bold">$0</span>
+            </div>
+            <div class="flex items-center justify-between text-coffee-800">
+              <span class="font-bold">實領入帳淨額（對帳用）：</span>
+              <span id="previewNetReceived" class="font-bold text-sm text-emerald-700">$0</span>
+            </div>
+            <div id="previewRealProfitRow" class="hidden flex items-center justify-between text-amber-800 pt-1 border-t border-cream-200/60">
+              <span class="font-medium">扣除自費真實淨賺：</span>
+              <span id="previewRealProfit" class="font-bold">$0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 9. 廠商預計匯款日 + 4 個快捷按鈕 -->
+        <div class="space-y-1.5">
+          <label class="block text-xs font-medium text-coffee-600">廠商預計匯款日</label>
+          <div class="unified-box">
+            <span id="recExpectedDateDisplay" class="truncate text-coffee-400">尚未設定預計匯款日</span>
+            <span class="text-coffee-400 text-xs shrink-0">📅</span>
+            <input type="date" id="recExpectedDate" onchange="syncDateText('recExpectedDate','recExpectedDateDisplay','尚未設定預計匯款日')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="setQuickExpectedDate('plus15')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-100 text-[10px] font-bold text-coffee-600 transition">+15天</button>
+            <button type="button" onclick="setQuickExpectedDate('plus30')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-100 text-[10px] font-bold text-coffee-600 transition">+30天</button>
+            <button type="button" onclick="setQuickExpectedDate('next15')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-100 text-[10px] font-bold text-coffee-600 transition">次月15日</button>
+            <button type="button" onclick="setQuickExpectedDate('next25')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-100 text-[10px] font-bold text-coffee-600 transition">次月25日</button>
+          </div>
+        </div>
+
+        <!-- 10. 實際收款日 -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-medium text-coffee-600">實際收款日（留空視為待收款）</label>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="setActualDateToday()" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">設為今天</button>
+              <button type="button" onclick="clearActualDate()" class="text-[10px] font-bold text-coffee-500 bg-cream-100 border border-cream-200 px-2 py-0.5 rounded-lg">清除</button>
+            </div>
+          </div>
+          <div class="unified-box">
+            <span id="recActualDateDisplay" class="truncate text-coffee-400">尚未收款（待入帳）</span>
+            <span class="text-coffee-400 text-xs shrink-0">💰</span>
+            <input type="date" id="recActualDate" onchange="syncDateText('recActualDate','recActualDateDisplay','尚未收款（待入帳）')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+          </div>
+        </div>
+
+        <!-- 11. 收款帳號下拉選單 -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-medium text-coffee-600">收款帳號</label>
+            <button type="button" onclick="openBankModal()" class="text-[11px] text-coffee-600 hover:text-coffee-800 font-bold underline">+ 管理銀行</button>
+          </div>
+          <div class="unified-box">
+            <span id="recBankDisplay" class="truncate">國泰世華</span>
+            <span class="text-coffee-500 text-xs shrink-0">▾</span>
+            <select id="recBankAccount" onchange="syncSelectText('recBankAccount','recBankDisplay')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"></select>
+          </div>
+        </div>
+
+        <!-- 12. 窗口聯絡與備註 -->
+        <div>
+          <label class="block text-xs font-medium text-coffee-600 mb-1">窗口聯絡與備註（選填）</label>
+          <input type="text" id="recContactInfo" placeholder="例：窗口小美 / LINE: @brand / 需附發票" class="unified-input">
+        </div>
+
+        <button type="submit" id="recSubmitBtn" class="w-full py-3 rounded-xl bg-coffee-600 hover:bg-coffee-700 text-white font-bold text-xs shadow-sm transition">
+          儲存紀錄並同步雲端
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= 彈窗 1.5：新增常用項目模板 ================= -->
+  <div id="templateModal" class="fixed inset-0 z-[60] hidden bg-coffee-800/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-cream-50 w-full max-w-sm rounded-3xl p-5 shadow-xl border border-cream-200 space-y-3.5">
+      <div class="flex items-center justify-between border-b border-cream-200 pb-3">
+        <h3 class="font-bold text-sm text-coffee-800">新增常用項目模板</h3>
+        <button onclick="closeTemplateModal()" class="w-7 h-7 rounded-full bg-cream-100 text-coffee-500 flex items-center justify-center text-xs font-bold">✕</button>
+      </div>
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs font-medium text-coffee-600 mb-1">模板按鈕名稱</label>
+          <input type="text" id="tplLabel" placeholder="例：🎥 短影音業配" class="unified-input">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-coffee-600 mb-1">預設收入分類</label>
+          <div class="unified-box">
+            <span id="tplCatDisplay" class="truncate">廠商業配</span>
+            <span class="text-coffee-500 text-xs shrink-0">▾</span>
+            <select id="tplCategory" onchange="syncSelectText('tplCategory','tplCatDisplay')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+              <option value="廠商業配">廠商業配</option>
+              <option value="電商獎金">電商獎金</option>
+              <option value="分潤／團購">分潤／團購</option>
+              <option value="固定接案">固定接案</option>
+              <option value="其他收入">其他收入</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-coffee-600 mb-1">預設稿費金額（選填）</label>
+          <input type="number" id="tplFee" placeholder="例: 5000" class="unified-input">
+        </div>
+        <button onclick="saveCustomTemplate()" class="w-full py-2.5 rounded-xl bg-coffee-600 text-white text-xs font-bold">儲存模板</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 彈窗 2：🏦 管理銀行帳號 ================= -->
+  <div id="bankModal" class="fixed inset-0 z-[60] hidden bg-coffee-800/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-xl border border-cream-200 space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-cream-200 pb-3">
+        <h3 class="font-bold text-base text-coffee-800">🏦 管理常用收款銀行</h3>
+        <button onclick="closeBankModal()" class="w-8 h-8 rounded-full bg-cream-100 text-coffee-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-white border border-cream-200 space-y-2.5">
+        <div class="text-xs font-bold text-coffee-700">新增收款銀行帳號</div>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="newBankName" placeholder="銀行名稱 (例: 國泰世華)" class="unified-input">
+          <input type="text" id="newBankNote" placeholder="後五碼或備註 (選填)" class="unified-input">
+        </div>
+        <button onclick="addNewBank()" class="w-full py-2.5 rounded-xl bg-coffee-600 hover:bg-coffee-700 text-white text-xs font-bold transition">＋ 加入常用銀行</button>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-xs font-bold text-coffee-600">已儲存的銀行列表</div>
+        <div id="bankManageList" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 彈窗 3：👤 Face ID 設定 ================= -->
+  <div id="securityModal" class="fixed inset-0 z-50 hidden bg-coffee-800/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-cream-50 w-full max-w-md rounded-3xl p-5 shadow-xl border border-cream-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-cream-200 pb-3">
+        <h3 class="font-bold text-base text-coffee-800">👤 Face ID 與安全設定</h3>
+        <button onclick="closeSecurityModal()" class="w-8 h-8 rounded-full bg-cream-100 text-coffee-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div class="p-4 rounded-2xl bg-white border border-cream-200 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-coffee-800">Face ID 生物辨識登入</div>
+            <div id="bioBindStatus" class="text-[11px] text-coffee-400 mt-0.5 truncate">尚未綁定</div>
+          </div>
+          <button onclick="registerBiometrics()" class="px-3 py-2 rounded-xl bg-coffee-600 text-white text-xs font-bold shrink-0">綁定此裝置</button>
+        </div>
+      </div>
+      <div class="p-4 rounded-2xl bg-white border border-cream-200 space-y-2.5">
+        <label class="block text-xs font-bold text-coffee-800">修改 4 位數備用 PIN 碼</label>
+        <div class="flex gap-2">
+          <input type="password" id="newPinInput" maxlength="4" pattern="\d{4}" placeholder="輸入 4 位數字" class="flex-1 unified-input">
+          <button onclick="updatePinCode()" class="px-4 py-2 rounded-xl bg-coffee-700 text-white text-xs font-bold shrink-0">更新</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 彈窗 4：☁️ Google 雲端設定 ================= -->
+  <div id="syncModal" class="fixed inset-0 z-50 hidden bg-coffee-800/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-cream-50 w-full max-w-md rounded-3xl p-5 shadow-xl border border-cream-200 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-cream-200 pb-3">
+        <h3 class="font-bold text-base text-coffee-800">☁️ 雲端試算表連線管理</h3>
+        <button onclick="closeSyncModal()" class="w-8 h-8 rounded-full bg-cream-100 text-coffee-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-coffee-700 mb-1">Google Apps Script 網頁應用程式網址</label>
+          <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/....../exec" class="unified-input">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-coffee-700 mb-1">雲端安全密碼 (選填，若後端沒設請留空)</label>
+          <input type="password" id="gasTokenInput" placeholder="預設留空即可" class="unified-input">
+        </div>
+        <div id="cloudTestMsg" class="text-xs font-medium text-coffee-600 bg-cream-100 p-2.5 rounded-xl hidden"></div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button onclick="saveAndUploadCloud()" class="py-2.5 px-3 rounded-xl bg-coffee-600 hover:bg-coffee-700 text-white text-xs font-bold transition">
+          ⬆️ 儲存並上傳至試算表
+        </button>
+        <button onclick="saveAndDownloadCloud()" class="py-2.5 px-3 rounded-xl bg-cream-200 hover:bg-cream-300 text-coffee-800 text-xs font-bold transition">
+          ⬇️ 從試算表下載覆蓋
+        </button>
+      </div>
+
+      <!-- 折疊式 Google Apps Script 後端程式碼區塊 -->
+      <details class="p-3.5 rounded-2xl bg-white border border-cream-200 space-y-2 group">
+        <summary class="text-xs font-bold text-coffee-800 cursor-pointer flex items-center justify-between list-none">
+          <span>📋 展開／複製 Google Apps Script 後端程式碼</span>
+          <span class="text-coffee-400 text-[10px] group-open:rotate-180 transition-transform">▼</span>
+        </summary>
+        <div class="pt-2 space-y-2">
+          <p class="text-[11px] text-coffee-500 leading-relaxed">
+            在試算表點選「擴充功能 ＞ Apps Script」，貼上以下程式碼並部署為「網頁應用程式」（存取權限設為「所有人」），再將 <code class="bg-cream-100 px-1 rounded">/exec</code> 網址貼到上方。分頁名稱將自動建立為「<strong>業配與電商記帳</strong>」（16 欄位）。
+          </p>
+          <button type="button" onclick="copyGasScript()" class="w-full py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">
+            📋 一鍵複製完整 GAS 程式碼
+          </button>
+          <pre id="gasCodePreview" class="text-[10px] bg-cream-50 border border-cream-200 rounded-xl p-2.5 overflow-x-auto max-h-40 text-coffee-700 font-mono"></pre>
+        </div>
+      </details>
+
+      <div class="flex justify-between items-center pt-2 border-t border-cream-200">
+        <span class="text-[11px] text-coffee-400">試算表分頁：「業配與電商記帳」</span>
+        <button onclick="requestClearAllLocalData()" class="text-xs text-red-600 hover:underline font-medium">清空本機資料</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================= 獨立 localStorage Key 前綴 =================
+    const STORAGE_KEY = 'creator_ledger_v2_records';
+    const SYNC_URL_KEY = 'creator_ledger_v2_gas_url';
+    const SYNC_TOKEN_KEY = 'creator_ledger_v2_gas_token';
+    const PIN_KEY = 'creator_ledger_v2_pin';
+    const BIO_CRED_KEY = 'creator_ledger_v2_bio_cred';
+    const BANKS_KEY = 'creator_ledger_v2_banks';
+    const TEMPLATES_KEY = 'creator_ledger_v2_templates';
+
+    let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let syncUrl = localStorage.getItem(SYNC_URL_KEY) || '';
+    let syncToken = localStorage.getItem(SYNC_TOKEN_KEY) || '';
+    let savedPin = localStorage.getItem(PIN_KEY) || '';
+    let bioCredId = localStorage.getItem(BIO_CRED_KEY) || '';
+
+    let currentPinInput = '';
+    let editingRecordId = null;
+    let periodMode = 'ALL'; // 'ALL' | 'YEAR' | 'MONTH'
+    let confirmCallback = null;
+    let toastTimer = null;
+
+    const PIE_COLORS = ['#6E523B', '#A68A71', '#C89F81', '#8C6D53', '#D5C5AD', '#4A3728'];
+
+    const DEFAULT_BANKS = [
+      { id: 'b1', name: '國泰世華', note: '' },
+      { id: 'b2', name: '中國信託', note: '' },
+      { id: 'b3', name: '玉山銀行', note: '' },
+      { id: 'b4', name: '台新銀行 Richart', note: '' },
+      { id: 'b5', name: 'LINE Bank', note: '' },
+      { id: 'b6', name: '郵局', note: '' }
+    ];
+
+    const DEFAULT_TEMPLATES = [
+      { id: 't1', label: '🎬 影片業配 ($6,500)', projectName: '影片業配', category: '廠商業配', fee: 6500 },
+      { id: 't2', label: '📸 圖文業配 ($3,500)', projectName: '圖文業配', category: '廠商業配', fee: 3500 },
+      { id: 't3', label: '🛒 Mixx 電商獎金', projectName: 'Mixx 電商獎金', category: '電商獎金', fee: '' },
+      { id: 't4', label: '🔗 分潤／團購結算', projectName: '分潤／團購結算', category: '分潤／團購', fee: '' },
+      { id: 't5', label: '💼 固定接案月結', projectName: '固定接案月結', category: '固定接案', fee: '' }
+    ];
+
+    const GAS_BACKEND_CODE = `// Creator Ledger · 業配與電商收入管家 Google Apps Script 後端 (16 欄位)
+const SHEET_NAME = '業配與電商記帳';
+const SECRET_TOKEN = ''; // 若需要安全密碼，請在此填入並與網頁端保持一致
+
+const HEADERS = [
+  'ID', '收入分類', '合作項目', '發文日期', '勞報單狀態',
+  '稿費/獎金', '商品購買費', '商品費性質', '匯費與稅費扣除',
+  '廠商應付金額', '實領入帳淨額', '扣除自費淨賺',
+  '廠商預計匯款日', '實際收款日', '收款帳號', '窗口聯絡與備註'
+];
+
+function getOrCreateSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAME);
+    sheet.appendRow(HEADERS);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function formatDateCell(val) {
+  if (!val) return '';
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  }
+  return String(val).slice(0, 10);
+}
+
+function doGet(e) {
+  const token = (e && e.parameter && e.parameter.token) ? e.parameter.token : '';
+  if (SECRET_TOKEN && token !== SECRET_TOKEN) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'unauthorized' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  const sheet = getOrCreateSheet();
+  const rows = sheet.getDataRange().getValues();
+  const data = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r[0]) continue;
+    data.push({
+      id: String(r[0]),
+      category: String(r[1] || '廠商業配'),
+      projectName: String(r[2] || ''),
+      postDate: formatDateCell(r[3]),
+      taxDocStatus: String(r[4] || '未填勞報單'),
+      feeAmount: Number(r[5] || 0),
+      productCost: Number(r[6] || 0),
+      productCostMode: String(r[7] || 'reimburse'),
+      deduction: Number(r[8] || 0),
+      expectedPayDate: formatDateCell(r[12]),
+      actualPayDate: formatDateCell(r[13]),
+      bankAccount: String(r[14] || ''),
+      contactInfo: String(r[15] || '')
+    });
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: 'success', data }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    if (SECRET_TOKEN && payload.token !== SECRET_TOKEN) {
+      return ContentService.createTextOutput(JSON.stringify({ status: 'unauthorized' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    const sheet = getOrCreateSheet();
+    const records = Array.isArray(payload.records) ? payload.records : [];
+    sheet.clearContents();
+    const rows = [HEADERS].concat(records.map(r => {
+      const fee = Number(r.feeAmount || 0);
+      const prod = Number(r.productCost || 0);
+      const mode = r.productCostMode || 'reimburse';
+      const ded = Number(r.deduction || 0);
+      const receivable = mode === 'reimburse' ? (fee + prod) : fee;
+      const netReceived = receivable - ded;
+      const realProfit = mode === 'cost' ? (netReceived - prod) : netReceived;
+      return [
+        r.id || '',
+        r.category || '廠商業配',
+        r.projectName || '',
+        r.postDate || '',
+        r.taxDocStatus || '未填勞報單',
+        fee,
+        prod,
+        mode,
+        ded,
+        receivable,
+        netReceived,
+        realProfit,
+        r.expectedPayDate || '',
+        r.actualPayDate || '',
+        r.bankAccount || '',
+        r.contactInfo || ''
+      ];
+    }));
+    sheet.getRange(1, 1, rows.length, HEADERS.length).setValues(rows);
+    return ContentService.createTextOutput(JSON.stringify({ status: 'success', count: records.length }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('gasCodePreview').textContent = GAS_BACKEND_CODE;
+      initPeriodSelectors();
+      initLockScreen();
+      updateSyncBadge();
+      updateBioStatusUI();
+      renderBankDropdown();
+      renderQuickTemplates();
+      renderAll();
+    });
+
+    // ================= Toast & 自訂確認彈窗 =================
+    function showToast(msg) {
+      const container = document.getElementById('toastContainer');
+      document.getElementById('toastText').textContent = msg;
+      container.classList.remove('opacity-0', '-translate-y-2');
+      container.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        container.classList.add('opacity-0', '-translate-y-2');
+        container.classList.remove('opacity-100', 'translate-y-0');
+      }, 2500);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal(confirmed) {
+      document.getElementById('confirmModal').classList.add('hidden');
+      if (confirmed && typeof confirmCallback === 'function') confirmCallback();
+      confirmCallback = null;
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(successMsg);
+    }
+
+    // ================= 日期與金額核心試算 =================
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatShortDate(iso) {
+      if (!iso) return '-';
+      const p = String(iso).slice(0, 10).split('-');
+      return p.length === 3 ? `${p[0]}/${p[1]}/${p[2]}` : iso;
+    }
+
+    function syncDateText(inputId, displayId, emptyText = '未設定') {
+      const val = document.getElementById(inputId).value;
+      const el = document.getElementById(displayId);
+      if (!val) {
+        el.textContent = emptyText;
+        el.classList.add('text-coffee-400');
+        return;
+      }
+      const [y, m, d] = val.split('-');
+      el.textContent = `${y}年${m}月${d}日`;
+      el.classList.remove('text-coffee-400');
+    }
+
+    function syncSelectText(selectId, displayId) {
+      const sel = document.getElementById(selectId);
+      if (sel && sel.options[sel.selectedIndex]) {
+        document.getElementById(displayId).textContent = sel.options[sel.selectedIndex].text;
+      }
+    }
+
+    function computeRecordFinance(r) {
+      const fee = Number(r.feeAmount) || 0;
+      const prod = Number(r.productCost) || 0;
+      const mode = r.productCostMode || 'reimburse';
+      const ded = Number(r.deduction) || 0;
+
+      const receivable = mode === 'reimburse' ? (fee + prod) : fee;
+      const netReceived = receivable - ded;
+      const realProfit = mode === 'cost' ? (netReceived - prod) : netReceived;
+      return { fee, prod, mode, ded, receivable, netReceived, realProfit };
+    }
+
+    function getDaysDiff(fromIso, toIso) {
+      const d1 = new Date(fromIso + 'T00:00:00');
+      const d2 = new Date(toIso + 'T00:00:00');
+      return Math.floor((d2 - d1) / (1000 * 60 * 60 * 24));
+    }
+
+    function getRecordStatus(r) {
+      if (r.actualPayDate && String(r.actualPayDate).trim() !== '') {
+        return { code: 'PAID', label: '已入帳', days: 0 };
+      }
+      if (r.expectedPayDate && String(r.expectedPayDate).trim() !== '') {
+        const diff = getDaysDiff(r.expectedPayDate, getTodayISO());
+        if (diff > 0) return { code: 'OVERDUE', label: `已逾期 ${diff} 天`, days: diff };
+        if (diff === 0) return { code: 'TODAY', label: '今日預計入帳', days: 0 };
+        if (diff >= -3) return { code: 'SOON', label: `剩 ${Math.abs(diff)} 天入帳`, days: diff };
+        return { code: 'PENDING', label: `剩 ${Math.abs(diff)} 天入帳`, days: diff };
+      }
+      return { code: 'NO_DATE', label: '未設匯款日', days: -9999 };
+    }
+
+    // ================= 期間篩選控制 =================
+    function initPeriodSelectors() {
+      const now = new Date();
+      const thisYear = String(now.getFullYear());
+      const thisMonth = String(now.getMonth() + 1).padStart(2, '0');
+      const yearSel = document.getElementById('periodYearSelect');
+      yearSel.innerHTML = `<option value="${thisYear}">${thisYear}年</option>`;
+      document.getElementById('periodMonthSelect').value = thisMonth;
+    }
+
+    function refreshYearOptions() {
+      const yearSel = document.getElementById('periodYearSelect');
+      const prev = yearSel.value || String(new Date().getFullYear());
+      const years = new Set([String(new Date().getFullYear())]);
+      records.forEach(r => {
+        if (r.postDate && r.postDate.length >= 4) years.add(r.postDate.slice(0, 4));
+      });
+      const sorted = Array.from(years).sort((a, b) => b.localeCompare(a));
+      yearSel.innerHTML = sorted.map(y => `<option value="${y}">${y}年</option>`).join('');
+      if (sorted.includes(prev)) yearSel.value = prev;
+    }
+
+    function setPeriodMode(mode, specificYear = null, specificMonth = null) {
+      periodMode = mode;
+      ['ALL', 'YEAR', 'MONTH'].forEach(m => {
+        const btn = document.getElementById('periodBtn' + (m === 'ALL' ? 'All' : m === 'YEAR' ? 'Year' : 'Month'));
+        btn.className = m === mode
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-coffee-600 text-white transition'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-coffee-600 transition';
+      });
+      const wrap = document.getElementById('periodSelectorWrap');
+      const monthSel = document.getElementById('periodMonthSelect');
+      wrap.classList.toggle('hidden', mode === 'ALL');
+      monthSel.classList.toggle('hidden', mode !== 'MONTH');
+
+      if (specificYear) document.getElementById('periodYearSelect').value = specificYear;
+      if (specificMonth) monthSel.value = specificMonth;
+      renderAll();
+    }
+
+    function getFilteredPeriodRecords() {
+      const y = document.getElementById('periodYearSelect').value || String(new Date().getFullYear());
+      const m = document.getElementById('periodMonthSelect').value || '01';
+      if (periodMode === 'YEAR') {
+        document.getElementById('periodSummaryBadge').textContent = `${y}年 全年`;
+        return records.filter(r => (r.postDate || '').startsWith(y));
+      }
+      if (periodMode === 'MONTH') {
+        document.getElementById('periodSummaryBadge').textContent = `${y}年${parseInt(m, 10)}月`;
+        return records.filter(r => (r.postDate || '').startsWith(`${y}-${m}`));
+      }
+      document.getElementById('periodSummaryBadge').textContent = '顯示全部紀錄';
+      return [...records];
+    }
+
+    // ================= 常用項目模板管理 =================
+    function getManagedTemplates() {
+      const saved = localStorage.getItem(TEMPLATES_KEY);
+      if (!saved) {
+        localStorage.setItem(TEMPLATES_KEY, JSON.stringify(DEFAULT_TEMPLATES));
+        return DEFAULT_TEMPLATES;
+      }
+      return JSON.parse(saved);
+    }
+
+    function renderQuickTemplates() {
+      const list = getManagedTemplates();
+      const container = document.getElementById('quickTemplatesContainer');
+      if (list.length === 0) {
+        container.innerHTML = '<span class="text-[11px] text-coffee-400">尚無常用模板，請點右上角新增</span>';
+        return;
+      }
+      container.innerHTML = list.map(t => `
+        <div class="inline-flex items-center bg-white border border-cream-200 rounded-lg text-[11px] font-medium text-coffee-700 overflow-hidden shadow-2xs">
+          <button type="button" onclick="applyTemplate('${t.id}')" class="px-2.5 py-1 hover:bg-cream-100 transition">${t.label}</button>
+          <button type="button" onclick="removeTemplate('${t.id}')" class="px-1.5 py-1 text-coffee-400 hover:text-red-600 border-l border-cream-200 transition">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function applyTemplate(id) {
+      const t = getManagedTemplates().find(x => x.id === id);
+      if (!t) return;
+      document.getElementById('recCategory').value = t.category;
+      syncSelectText('recCategory', 'recCategoryDisplay');
+      document.getElementById('recProjectName').value = t.projectName;
+      if (t.fee !== '' && t.fee !== undefined) {
+        document.getElementById('recFee').value = t.fee;
+      }
+      recalcAmounts();
+      showToast(`已帶入模板：${t.projectName}`);
+    }
+
+    function saveCustomTemplate() {
+      const label = document.getElementById('tplLabel').value.trim();
+      const category = document.getElementById('tplCategory').value;
+      const feeVal = document.getElementById('tplFee').value.trim();
+      if (!label) return showToast('請輸入模板名稱！');
+      const list = getManagedTemplates();
+      const displayLabel = feeVal ? `${label} ($${Number(feeVal).toLocaleString()})` : label;
+      list.push({ id: 't_' + Date.now(), label: displayLabel, projectName: label, category, fee: feeVal ? Number(feeVal) : '' });
+      localStorage.setItem(TEMPLATES_KEY, JSON.stringify(list));
+      document.getElementById('tplLabel').value = '';
+      document.getElementById('tplFee').value = '';
+      closeTemplateModal();
+      renderQuickTemplates();
+      showToast('已新增常用模板');
+    }
+
+    function removeTemplate(id) {
+      const list = getManagedTemplates().filter(t => t.id !== id);
+      localStorage.setItem(TEMPLATES_KEY, JSON.stringify(list));
+      renderQuickTemplates();
+    }
+
+    // ================= 常用銀行管理 =================
+    function getManagedBanks() {
+      const saved = localStorage.getItem(BANKS_KEY);
+      if (!saved) {
+        localStorage.setItem(BANKS_KEY, JSON.stringify(DEFAULT_BANKS));
+        return DEFAULT_BANKS;
+      }
+      return JSON.parse(saved);
+    }
+
+    function formatBankLabel(b) {
+      return b.note ? `${b.name} (${b.note})` : b.name;
+    }
+
+    function renderBankDropdown(selectedVal = null) {
+      const banks = getManagedBanks();
+      const sel = document.getElementById('recBankAccount');
+      const current = selectedVal !== null ? selectedVal : sel.value;
+      const labels = banks.map(formatBankLabel);
+      if (current && !labels.includes(current)) labels.push(current);
+      sel.innerHTML = labels.map(l => `<option value="${l}">${l}</option>`).join('');
+      if (current && labels.includes(current)) sel.value = current;
+      syncSelectText('recBankAccount', 'recBankDisplay');
+    }
+
+    function renderBankManageList() {
+      const banks = getManagedBanks();
+      const list = document.getElementById('bankManageList');
+      list.innerHTML = banks.length === 0
+        ? '<div class="text-xs text-coffee-400 text-center py-4">目前沒有已儲存的銀行</div>'
+        : banks.map(b => `
+          <div class="flex items-center justify-between bg-white border border-cream-200 rounded-xl px-3 py-2.5">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-coffee-800 truncate">${b.name}</div>
+              ${b.note ? `<div class="text-[10px] text-coffee-400 truncate">${b.note}</div>` : ''}
+            </div>
+            <button onclick="removeBank('${b.id}')" class="px-2 py-1 rounded-lg bg-cream-100 hover:bg-red-50 text-coffee-500 hover:text-red-600 text-xs font-bold transition">刪除</button>
+          </div>
+        `).join('');
+    }
+
+    function addNewBank() {
+      const name = document.getElementById('newBankName').value.trim();
+      const note = document.getElementById('newBankNote').value.trim();
+      if (!name) return showToast('請輸入銀行名稱！');
+      const banks = getManagedBanks();
+      banks.push({ id: 'b_' + Date.now(), name, note });
+      localStorage.setItem(BANKS_KEY, JSON.stringify(banks));
+      document.getElementById('newBankName').value = '';
+      document.getElementById('newBankNote').value = '';
+      renderBankManageList();
+      renderBankDropdown(formatBankLabel({ name, note }));
+      showToast('已新增常用銀行');
+    }
+
+    function removeBank(id) {
+      const banks = getManagedBanks().filter(b => b.id !== id);
+      localStorage.setItem(BANKS_KEY, JSON.stringify(banks));
+      renderBankManageList();
+      renderBankDropdown();
+      showToast('已移除銀行');
+    }
+
+    // ================= 表單即時試算與快捷鈕 =================
+    function applyQuickDeduction(type) {
+      const fee = Number(document.getElementById('recFee').value) || 0;
+      const dedEl = document.getElementById('recDeduction');
+      const cur = Number(dedEl.value) || 0;
+      if (type === 'remit') {
+        dedEl.value = cur + 15;
+      } else if (type === 'nhi') {
+        dedEl.value = Math.round(fee * 0.0211);
+      } else if (type === 'tax') {
+        dedEl.value = Math.round(fee * 0.10);
+      } else {
+        dedEl.value = 0;
+      }
+      recalcAmounts();
+    }
+
+    function recalcAmounts() {
+      const fin = computeRecordFinance({
+        feeAmount: document.getElementById('recFee').value,
+        productCost: document.getElementById('recProductCost').value,
+        productCostMode: document.getElementById('recProductMode').value,
+        deduction: document.getElementById('recDeduction').value
+      });
+      document.getElementById('previewReceivable').textContent = '$' + fin.receivable.toLocaleString();
+      document.getElementById('previewNetReceived').textContent = (fin.netReceived < 0 ? '-$' : '$') + Math.abs(fin.netReceived).toLocaleString();
+
+      const profitRow = document.getElementById('previewRealProfitRow');
+      if (fin.mode === 'cost' && fin.prod > 0) {
+        profitRow.classList.remove('hidden');
+        document.getElementById('previewRealProfit').textContent = (fin.realProfit < 0 ? '-$' : '$') + Math.abs(fin.realProfit).toLocaleString();
+      } else {
+        profitRow.classList.add('hidden');
+      }
+    }
+
+    function setQuickExpectedDate(type) {
+      const postVal = document.getElementById('recPostDate').value || getTodayISO();
+      const d = new Date(postVal + 'T00:00:00');
+      if (type === 'plus15') d.setDate(d.getDate() + 15);
+      else if (type === 'plus30') d.setDate(d.getDate() + 30);
+      else if (type === 'next15') d.setMonth(d.getMonth() + 1, 15);
+      else if (type === 'next25') d.setMonth(d.getMonth() + 1, 25);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      document.getElementById('recExpectedDate').value = iso;
+      syncDateText('recExpectedDate', 'recExpectedDateDisplay', '尚未設定預計匯款日');
+    }
+
+    function setActualDateToday() {
+      document.getElementById('recActualDate').value = getTodayISO();
+      syncDateText('recActualDate', 'recActualDateDisplay', '尚未收款（待入帳）');
+    }
+
+    function clearActualDate() {
+      document.getElementById('recActualDate').value = '';
+      syncDateText('recActualDate', 'recActualDateDisplay', '尚未收款（待入帳）');
+    }
+
+    // ================= 儲存、編輯、催款、刪除 =================
+    async function saveRecord(e) {
+      e.preventDefault();
+      const rec = {
+        id: editingRecordId || ('cr_' + Date.now()),
+        category: document.getElementById('recCategory').value,
+        projectName: document.getElementById('recProjectName').value.trim(),
+        postDate: document.getElementById('recPostDate').value,
+        taxDocStatus: document.getElementById('recTaxDoc').value,
+        feeAmount: Number(document.getElementById('recFee').value) || 0,
+        productCost: Number(document.getElementById('recProductCost').value) || 0,
+        productCostMode: document.getElementById('recProductMode').value,
+        deduction: Number(document.getElementById('recDeduction').value) || 0,
+        expectedPayDate: document.getElementById('recExpectedDate').value || '',
+        actualPayDate: document.getElementById('recActualDate').value || '',
+        bankAccount: document.getElementById('recBankAccount').value || '未指定銀行',
+        contactInfo: document.getElementById('recContactInfo').value.trim(),
+        updatedAt: new Date().toISOString()
+      };
+
+      if (editingRecordId) {
+        const idx = records.findIndex(r => r.id === editingRecordId);
+        if (idx !== -1) records[idx] = rec;
+      } else {
+        records.push(rec);
+      }
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      closeAddModal();
+      renderAll();
+      showToast(editingRecordId ? '紀錄已更新' : '已新增紀錄');
+      if (syncUrl) await pushToCloud();
+    }
+
+    function editRecord(id) {
+      const r = records.find(item => item.id === id);
+      if (!r) return;
+      editingRecordId = id;
+      renderQuickTemplates();
+
+      document.getElementById('recModalTitle').textContent = '✏️ 編輯收入／業配紀錄';
+      document.getElementById('recSubmitBtn').textContent = '更新紀錄並同步雲端';
+
+      document.getElementById('recCategory').value = r.category || '廠商業配';
+      syncSelectText('recCategory', 'recCategoryDisplay');
+      document.getElementById('recPostDate').value = String(r.postDate || '').slice(0, 10);
+      syncDateText('recPostDate', 'recPostDateDisplay');
+      document.getElementById('recProjectName').value = r.projectName || '';
+      document.getElementById('recTaxDoc').value = r.taxDocStatus || '未填勞報單';
+      syncSelectText('recTaxDoc', 'recTaxDocDisplay');
+
+      document.getElementById('recFee').value = r.feeAmount ?? 0;
+      document.getElementById('recProductCost').value = r.productCost ?? 0;
+      document.getElementById('recProductMode').value = r.productCostMode || 'reimburse';
+      syncSelectText('recProductMode', 'recProductModeDisplay');
+      document.getElementById('recDeduction').value = r.deduction ?? 0;
+      recalcAmounts();
+
+      document.getElementById('recExpectedDate').value = String(r.expectedPayDate || '').slice(0, 10);
+      syncDateText('recExpectedDate', 'recExpectedDateDisplay', '尚未設定預計匯款日');
+      document.getElementById('recActualDate').value = String(r.actualPayDate || '').slice(0, 10);
+      syncDateText('recActualDate', 'recActualDateDisplay', '尚未收款（待入帳）');
+
+      renderBankDropdown(r.bankAccount || '國泰世華');
+      document.getElementById('recContactInfo').value = r.contactInfo || '';
+      document.getElementById('addModal').classList.remove('hidden');
+    }
+
+    async function markPaidToday(id) {
+      const idx = records.findIndex(r => r.id === id);
+      if (idx === -1) return;
+      records[idx].actualPayDate = getTodayISO();
+      records[idx].updatedAt = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      renderAll();
+      showToast('✅ 已標記今日入帳！');
+      if (syncUrl) await pushToCloud();
+    }
+
+    function copyReminderMessage(id) {
+      const r = records.find(item => item.id === id);
+      if (!r) return;
+      const fin = computeRecordFinance(r);
+      const greeting = r.contactInfo ? `${r.contactInfo.split('/')[0].trim()} 您好，` : '您好，';
+      const expText = r.expectedPayDate ? `原預計匯款日為 ${formatShortDate(r.expectedPayDate)}，` : '';
+      const msg = `${greeting}向您確認「${r.projectName}」（發文日期：${formatShortDate(r.postDate)}）的款項進度。${expText}應收金額為 NT$${fin.receivable.toLocaleString()}，指定收款帳號為「${r.bankAccount || '先前提供之帳號'}」。再麻煩協助確認是否已安排匯款，感謝您的協助！`;
+
+      if (r.taxDocStatus === '未填勞報單') {
+        copyTextToClipboard(msg, '📋 已複製催款文案（⚠️ 提醒：此案尚未填寫勞報單）');
+      } else {
+        copyTextToClipboard(msg, '📋 已複製催款文案，可直接貼上送出！');
+      }
+    }
+
+    function requestDeleteRecord(id) {
+      openConfirmModal('刪除紀錄', '確定要刪除這筆紀錄嗎？此動作無法復原。', async () => {
+        records = records.filter(r => r.id !== id);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        renderAll();
+        showToast('已刪除紀錄');
+        if (syncUrl) await pushToCloud();
+      });
+    }
+
+    function jumpToBankDetail(bankName) {
+      switchTab('history');
+      document.getElementById('filterBank').value = bankName;
+      renderAll();
+      showToast(`已篩選「${bankName}」明細`);
+    }
+
+    // ================= 主畫面完整渲染引擎 =================
+    function renderAll() {
+      refreshYearOptions();
+      const periodRecords = getFilteredPeriodRecords();
+
+      // 1. 看板統計
+      let receivedTotal = 0;
+      let pendingTotal = 0;
+      let overdueCount = 0;
+      let overdueAmount = 0;
+      let realProfitTotal = 0;
+      let totalDeduction = 0;
+
+      periodRecords.forEach(r => {
+        const fin = computeRecordFinance(r);
+        const st = getRecordStatus(r);
+        totalDeduction += fin.ded;
+        realProfitTotal += fin.realProfit;
+        if (st.code === 'PAID') {
+          receivedTotal += fin.netReceived;
+        } else {
+          pendingTotal += fin.netReceived;
+          if (st.code === 'OVERDUE') {
+            overdueCount++;
+            overdueAmount += fin.netReceived;
+          }
+        }
+      });
+
+      document.getElementById('statReceivedTotal').textContent = '$' + Math.round(receivedTotal).toLocaleString();
+      document.getElementById('totalCountBadge').textContent = `${periodRecords.length} 筆紀錄`;
+      document.getElementById('statPendingTotal').textContent = '$' + Math.round(pendingTotal).toLocaleString();
+
+      const overdueEl = document.getElementById('statOverdueText');
+      overdueEl.textContent = `${overdueCount} 筆 ($${Math.round(overdueAmount).toLocaleString()})`;
+      overdueEl.className = overdueCount > 0 ? 'text-orange-300 font-bold underline' : 'text-cream-100';
+
+      document.getElementById('statRealProfit').textContent = (realProfitTotal < 0 ? '-$' : '$') + Math.abs(Math.round(realProfitTotal)).toLocaleString();
+      document.getElementById('statTotalDeduction').textContent = `累計扣款 $${Math.round(totalDeduction).toLocaleString()}`;
+
+      const grandTotal = Math.max(0, receivedTotal) + Math.max(0, pendingTotal);
+      const pct = grandTotal > 0 ? Math.round((Math.max(0, receivedTotal) / grandTotal) * 100) : 0;
+      document.getElementById('statReceiveRatio').textContent = `已入帳 ${pct}% / 待收 ${100 - pct}%`;
+      document.getElementById('statReceiveBar').style.width = `${pct}%`;
+
+      // 2. 圓餅圖 & 月度柱狀圖
+      renderPieChart(periodRecords);
+      renderMonthlyChart();
+
+      // 3. 分頁 1：待收款追蹤
+      renderPendingTab(periodRecords);
+
+      // 4. 分頁 2：各銀行彙總
+      renderBanksTab(periodRecords);
+
+      // 5. 分頁 3：全部明細
+      renderHistoryTab(periodRecords);
+    }
+
+    function renderPieChart(list) {
+      const pieSection = document.getElementById('pieChartSection');
+      const map = {};
+      let total = 0;
+
+      list.forEach(r => {
+        const val = Math.max(0, computeRecordFinance(r).netReceived);
+        if (val <= 0) return;
+        const cat = r.category || '其他收入';
+        map[cat] = (map[cat] || 0) + val;
+        total += val;
+      });
+
+      const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0 || total <= 0) {
+        pieSection.classList.add('hidden');
+        return;
+      }
+
+      pieSection.classList.remove('hidden');
+      let deg = 0;
+      const grads = [];
+      const legend = [];
+
+      entries.forEach(([name, amount], idx) => {
+        const color = PIE_COLORS[idx % PIE_COLORS.length];
+        const pct = (amount / total) * 100;
+        const next = deg + pct * 3.6;
+        grads.push(`${color} ${deg.toFixed(1)}deg ${next.toFixed(1)}deg`);
+        deg = next;
+
+        legend.push(`
+          <div class="flex items-center justify-between bg-cream-50/80 px-2.5 py-1.5 rounded-xl border border-cream-200/70">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+              <span class="font-bold text-coffee-800 truncate">${name}</span>
+            </div>
+            <div class="text-right ml-2 shrink-0">
+              <span class="font-bold text-coffee-700">$${Math.round(amount).toLocaleString()}</span>
+              <span class="text-[10px] text-coffee-400 ml-1">${pct.toFixed(1)}%</span>
+            </div>
+          </div>
+        `);
+      });
+
+      document.getElementById('donutChart').style.background = `conic-gradient(${grads.join(', ')})`;
+      document.getElementById('topPieName').textContent = entries[0][0];
+      document.getElementById('topPiePct').textContent = ((entries[0][1] / total) * 100).toFixed(1) + '%';
+      document.getElementById('pieLegend').innerHTML = legend.join('');
+    }
+
+    function renderMonthlyChart() {
+      const selectedYear = document.getElementById('periodYearSelect').value || String(new Date().getFullYear());
+      document.getElementById('chartYearTitle').textContent = selectedYear;
+
+      const months = Array.from({ length: 12 }, (_, i) => ({
+        m: String(i + 1).padStart(2, '0'),
+        received: 0,
+        pending: 0
+      }));
+
+      let annualReceivable = 0;
+      let annualReceived = 0;
+
+      records.forEach(r => {
+        if (!r.postDate || !r.postDate.startsWith(selectedYear)) return;
+        const mIdx = parseInt(r.postDate.slice(5, 7), 10) - 1;
+        if (mIdx < 0 || mIdx > 11) return;
+        const fin = computeRecordFinance(r);
+        const st = getRecordStatus(r);
+        annualReceivable += Math.max(0, fin.netReceived);
+        if (st.code === 'PAID') {
+          months[mIdx].received += Math.max(0, fin.netReceived);
+          annualReceived += Math.max(0, fin.netReceived);
+        } else {
+          months[mIdx].pending += Math.max(0, fin.netReceived);
+        }
+      });
+
+      const maxVal = Math.max(1, ...months.map(x => x.received + x.pending));
+      const activeMonth = periodMode === 'MONTH' ? document.getElementById('periodMonthSelect').value : '';
+
+      document.getElementById('monthlyBarChart').innerHTML = months.map(item => {
+        const total = item.received + item.pending;
+        const totalH = Math.round((total / maxVal) * 86);
+        const recH = total > 0 ? Math.round((item.received / total) * totalH) : 0;
+        const penH = Math.max(0, totalH - recH);
+        const isSelected = activeMonth === item.m;
+
+        return `
+          <button onclick="setPeriodMode('MONTH', '${selectedYear}', '${item.m}')" class="flex flex-col items-center justify-end h-full group focus:outline-none">
+            <span class="text-[9px] text-coffee-400 mb-1 opacity-0 group-hover:opacity-100 transition truncate max-w-[36px]">${total > 0 ? '$' + Math.round(total / 1000) + 'k' : ''}</span>
+            <div class="w-5 sm:w-6 rounded-t-md overflow-hidden flex flex-col justify-end bg-cream-100/80 transition-all ${isSelected ? 'ring-2 ring-coffee-600' : ''}" style="height: ${Math.max(4, totalH)}px">
+              ${penH > 0 ? `<div class="w-full bg-amber-300" style="height: ${penH}px"></div>` : ''}
+              ${recH > 0 ? `<div class="w-full bg-coffee-600" style="height: ${recH}px"></div>` : ''}
+            </div>
+            <span class="text-[10px] mt-1.5 font-bold ${isSelected ? 'text-coffee-800 underline' : 'text-coffee-500'}">${parseInt(item.m, 10)}月</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('annualTotalReceivable').textContent = '$' + Math.round(annualReceivable).toLocaleString();
+      document.getElementById('annualTotalReceived').textContent = '$' + Math.round(annualReceived).toLocaleString();
+    }
+
+    function getTaxDocBadge(status) {
+      if (status === '未填勞報單') return '<span class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 border border-orange-200 text-[10px] font-bold">⚠️ 未填勞報單</span>';
+      if (status === '已寄出勞報單') return '<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold">已寄出勞報單</span>';
+      if (status === '已開發票') return '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">已開發票</span>';
+      return '<span class="px-1.5 py-0.5 rounded bg-cream-100 text-coffee-500 text-[10px] font-medium">免填</span>';
+    }
+
+    function renderPendingTab(list) {
+      const pendingList = list
+        .filter(r => getRecordStatus(r).code !== 'PAID')
+        .sort((a, b) => {
+          const sa = getRecordStatus(a);
+          const sb = getRecordStatus(b);
+          // 逾期天數最多排最前
+          if (sa.code === 'OVERDUE' && sb.code === 'OVERDUE') return sb.days - sa.days;
+          if (sa.code === 'OVERDUE') return -1;
+          if (sb.code === 'OVERDUE') return 1;
+          // 其次依預計匯款日由近到遠
+          const da = a.expectedPayDate || '9999-12-31';
+          const db = b.expectedPayDate || '9999-12-31';
+          return da.localeCompare(db);
+        });
+
+      document.getElementById('pendingTabBadge').textContent = pendingList.length;
+      const grid = document.getElementById('pendingGrid');
+      const empty = document.getElementById('pendingEmpty');
+
+      if (pendingList.length === 0) {
+        empty.classList.remove('hidden');
+        grid.innerHTML = '';
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = pendingList.map(r => {
+        const fin = computeRecordFinance(r);
+        const st = getRecordStatus(r);
+        let statusHtml = `<span class="px-2 py-0.5 rounded-md bg-cream-200 text-coffee-700 text-[10px] font-bold">⏳ ${st.label}</span>`;
+        if (st.code === 'OVERDUE') statusHtml = `<span class="px-2 py-0.5 rounded-md bg-red-100 text-red-700 text-[10px] font-bold">⚠️ ${st.label}</span>`;
+        else if (st.code === 'TODAY') statusHtml = `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">📅 ${st.label}</span>`;
+        else if (st.code === 'SOON') statusHtml = `<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">⏰ ${st.label}</span>`;
+
+        const prodNote = fin.prod > 0
+          ? ` / 商品 $${fin.prod.toLocaleString()}(${fin.mode === 'reimburse' ? '報銷' : fin.mode === 'cost' ? '自費' : '記錄'})`
+          : '';
+
+        return `
+          <div class="glass-card rounded-2xl p-4 shadow-2xs space-y-2.5 flex flex-col justify-between">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 space-y-1">
+                  <div class="flex items-center flex-wrap gap-1">
+                    ${statusHtml}
+                    <span class="px-1.5 py-0.5 rounded bg-cream-100 border border-cream-200 text-coffee-700 text-[10px] font-bold">${r.category}</span>
+                    ${getTaxDocBadge(r.taxDocStatus)}
+                  </div>
+                  <h4 class="font-bold text-sm text-coffee-800 break-words pt-0.5">${r.projectName}</h4>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="text-[10px] text-coffee-400 block">${fin.ded > 0 ? '預計實領' : '應收總額'}</span>
+                  <span class="text-base font-bold text-coffee-800">$${Math.round(fin.netReceived).toLocaleString()}</span>
+                  ${fin.ded > 0 ? `<span class="block text-[9px] text-coffee-400">應收 $${fin.receivable.toLocaleString()}</span>` : ''}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 pt-2 border-t border-cream-200/70 text-[11px]">
+                <div>
+                  <span class="text-coffee-400 block text-[10px]">發文日期</span>
+                  <span class="font-medium text-coffee-700">${formatShortDate(r.postDate)}</span>
+                </div>
+                <div class="text-right">
+                  <span class="text-coffee-400 block text-[10px]">預計匯款日</span>
+                  <span class="font-bold ${st.code === 'OVERDUE' ? 'text-red-600' : 'text-coffee-700'}">${formatShortDate(r.expectedPayDate)}</span>
+                </div>
+              </div>
+
+              <div class="text-[11px] text-coffee-600 bg-cream-50 px-2.5 py-1.5 rounded-xl border border-cream-200/60 space-y-0.5">
+                <div class="flex items-center justify-between">
+                  <span class="truncate font-medium">🏦 ${r.bankAccount || '未指定銀行'}</span>
+                  <span class="shrink-0 ml-2 text-[10px] text-coffee-500">稿費 $${fin.fee.toLocaleString()}${prodNote}</span>
+                </div>
+                ${r.contactInfo ? `<div class="text-[10px] text-coffee-400 truncate">👤 ${r.contactInfo}</div>` : ''}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5 pt-1">
+              <button onclick="copyReminderMessage('${r.id}')" class="py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold transition">
+                📋 複製催款文案
+              </button>
+              <button onclick="markPaidToday('${r.id}')" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">
+                ✅ 標記今日入帳
+              </button>
+              <button onclick="editRecord('${r.id}')" class="py-1.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-coffee-700 text-[11px] font-bold transition">
+                ✏️ 編輯
+              </button>
+              <button onclick="requestDeleteRecord('${r.id}')" class="py-1.5 rounded-xl bg-cream-100 hover:bg-red-50 text-coffee-500 hover:text-red-600 text-[11px] font-bold transition">
+                ✕ 刪除
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBanksTab(list) {
+      const bankMap = {};
+      let grandTotal = 0;
+
+      list.forEach(r => {
+        const bank = r.bankAccount || '未指定銀行';
+        if (!bankMap[bank]) bankMap[bank] = { bank, received: 0, pending: 0, paidCount: 0, pendingCount: 0 };
+        const net = Math.max(0, computeRecordFinance(r).netReceived);
+        grandTotal += net;
+        if (getRecordStatus(r).code === 'PAID') {
+          bankMap[bank].received += net;
+          bankMap[bank].paidCount++;
+        } else {
+          bankMap[bank].pending += net;
+          bankMap[bank].pendingCount++;
+        }
+      });
+
+      const items = Object.values(bankMap).sort((a, b) => (b.received + b.pending) - (a.received + a.pending));
+      const grid = document.getElementById('banksOverviewGrid');
+      const empty = document.getElementById('banksOverviewEmpty');
+
+      if (items.length === 0) {
+        empty.classList.remove('hidden');
+        grid.innerHTML = '';
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = items.map(b => {
+        const bankTotal = b.received + b.pending;
+        const sharePct = grandTotal > 0 ? Math.round((bankTotal / grandTotal) * 100) : 0;
+        return `
+          <div onclick="jumpToBankDetail('${b.bank.replace(/'/g, "\\'")}')" class="glass-card rounded-2xl p-4 shadow-2xs space-y-2.5 cursor-pointer hover:border-coffee-400 transition">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-cream-200 text-coffee-700 flex items-center justify-center text-sm shrink-0">🏦</div>
+                <h4 class="font-bold text-sm text-coffee-800 truncate">${b.bank}</h4>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-cream-100 text-coffee-600 font-bold shrink-0">佔比 ${sharePct}%</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-cream-200/70">
+              <div>
+                <span class="text-[10px] text-coffee-400 block">已入帳實領 (${b.paidCount} 筆)</span>
+                <span class="text-base font-bold text-emerald-700">$${Math.round(b.received).toLocaleString()}</span>
+              </div>
+              <div class="text-right">
+                <span class="text-[10px] text-coffee-400 block">待入帳金額 (${b.pendingCount} 筆)</span>
+                <span class="text-base font-bold text-amber-700">$${Math.round(b.pending).toLocaleString()}</span>
+              </div>
+            </div>
+
+            <div class="w-full bg-cream-200 h-1.5 rounded-full overflow-hidden">
+              <div class="bg-coffee-600 h-full transition-all duration-300" style="width: ${sharePct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHistoryTab(list) {
+      const bankSel = document.getElementById('filterBank');
+      const prevBank = bankSel.value;
+      const bankSet = new Set();
+      records.forEach(r => bankSet.add(r.bankAccount || '未指定銀行'));
+      bankSel.innerHTML = '<option value="ALL">全部收款銀行</option>' +
+        Array.from(bankSet).map(b => `<option value="${b}">${b}</option>`).join('');
+      if (bankSet.has(prevBank)) bankSel.value = prevBank;
+
+      const kw = (document.getElementById('filterSearch').value || '').trim().toLowerCase();
+      const catVal = document.getElementById('filterCategory').value;
+      const statusVal = document.getElementById('filterStatus').value;
+      const taxVal = document.getElementById('filterTaxDoc').value;
+      const bankVal = bankSel.value;
+
+      const filtered = [...list]
+        .sort((a, b) => (b.postDate || '').localeCompare(a.postDate || '') || String(b.id).localeCompare(String(a.id)))
+        .filter(r => {
+          const st = getRecordStatus(r);
+          const matchKw = !kw || (r.projectName || '').toLowerCase().includes(kw) || (r.contactInfo || '').toLowerCase().includes(kw);
+          const matchCat = catVal === 'ALL' || r.category === catVal;
+          const matchTax = taxVal === 'ALL' || r.taxDocStatus === taxVal;
+          const matchBank = bankVal === 'ALL' || (r.bankAccount || '未指定銀行') === bankVal;
+          let matchStatus = true;
+          if (statusVal === 'PAID') matchStatus = st.code === 'PAID';
+          else if (statusVal === 'PENDING') matchStatus = st.code !== 'PAID';
+          else if (statusVal === 'OVERDUE') matchStatus = st.code === 'OVERDUE';
+          return matchKw && matchCat && matchTax && matchBank && matchStatus;
+        });
+
+      const tbody = document.getElementById('historyTableBody');
+      tbody.innerHTML = filtered.length === 0
+        ? `<tr><td colspan="7" class="py-8 text-center text-coffee-400">尚無符合條件的明細紀錄</td></tr>`
+        : filtered.map(r => {
+            const fin = computeRecordFinance(r);
+            const st = getRecordStatus(r);
+            return `
+              <tr class="hover:bg-cream-100/40 transition">
+                <td class="py-3 px-3 font-medium text-coffee-700 whitespace-nowrap">${formatShortDate(r.postDate)}</td>
+                <td class="py-3 px-3 min-w-[150px]">
+                  <div class="flex items-center flex-wrap gap-1 mb-0.5">
+                    <span class="px-1.5 py-0.5 rounded bg-cream-200 text-coffee-800 text-[10px] font-bold">${r.category}</span>
+                    ${getTaxDocBadge(r.taxDocStatus)}
+                  </div>
+                  <div class="font-bold text-coffee-800">${r.projectName}</div>
+                  ${r.contactInfo ? `<div class="text-[10px] text-coffee-400 truncate max-w-[170px]">👤 ${r.contactInfo}</div>` : ''}
+                </td>
+                <td class="py-3 px-2 text-right whitespace-nowrap">
+                  <div class="font-medium text-coffee-700">$${fin.fee.toLocaleString()}</div>
+                  ${fin.prod > 0 ? `<div class="text-[10px] text-coffee-400">商品 $${fin.prod.toLocaleString()}</div>` : ''}
+                </td>
+                <td class="py-3 px-2 text-right whitespace-nowrap">
+                  <div class="font-bold text-coffee-800">$${Math.round(fin.netReceived).toLocaleString()}</div>
+                  ${fin.ded > 0 ? `<div class="text-[10px] text-red-500">扣 -$${fin.ded.toLocaleString()}</div>` : ''}
+                </td>
+                <td class="py-3 px-3 whitespace-nowrap text-[11px]">
+                  <div class="text-coffee-500">預：${formatShortDate(r.expectedPayDate)}</div>
+                  <div class="${st.code === 'PAID' ? 'text-emerald-700 font-bold' : st.code === 'OVERDUE' ? 'text-red-600 font-bold' : 'text-coffee-400'}">
+                    實：${st.code === 'PAID' ? formatShortDate(r.actualPayDate) : st.label}
+                  </div>
+                </td>
+                <td class="py-3 px-3 whitespace-nowrap text-[11px] font-medium text-coffee-700">${r.bankAccount || '未指定銀行'}</td>
+                <td class="py-3 px-2 text-center whitespace-nowrap">
+                  <button onclick="editRecord('${r.id}')" class="text-coffee-500 hover:text-coffee-800 p-1 mr-0.5" title="編輯">✏️</button>
+                  <button onclick="requestDeleteRecord('${r.id}')" class="text-coffee-400 hover:text-red-600 p-1" title="刪除">✕</button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+    }
+
+    // ================= ☁️ 雲端雙向同步引擎 =================
+    function showCloudMessage(msg, isError = false) {
+      const box = document.getElementById('cloudTestMsg');
+      box.classList.remove('hidden');
+      box.textContent = msg;
+      box.className = `text-xs font-bold p-3 rounded-xl ${isError ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`;
+    }
+
+    async function fetchFromCloud(showAlert = false) {
+      if (!syncUrl) return;
+      document.getElementById('syncStatusText').textContent = '雲端讀取中...';
+      try {
+        const res = await fetch(`${syncUrl}?token=${encodeURIComponent(syncToken)}`);
+        const json = await res.json();
+        if (json.status === 'unauthorized') {
+          document.getElementById('syncStatusText').textContent = '密碼錯誤 ❌';
+          if (showAlert) showCloudMessage('❌ 雲端安全密碼錯誤，請確認密碼設定！', true);
+          return;
+        }
+        if (json.status === 'success' && Array.isArray(json.data)) {
+          if (json.data.length === 0 && records.length > 0) {
+            await pushToCloud(showAlert);
+            return;
+          }
+          records = json.data;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+          renderAll();
+          document.getElementById('syncStatusText').textContent = '已同步雲端 ✓';
+          if (showAlert) showCloudMessage(`✅ 成功從「業配與電商記帳」載入 ${records.length} 筆資料！`);
+        }
+      } catch (e) {
+        document.getElementById('syncStatusText').textContent = '連線失敗';
+        if (showAlert) showCloudMessage('❌ 無法連線至 Google 試算表！請確認網址結尾為 /exec 且權限為「所有人」。', true);
+      }
+    }
+
+    async function pushToCloud(showAlert = false) {
+      if (!syncUrl) return;
+      document.getElementById('syncStatusText').textContent = '上傳雲端中...';
+      try {
+        const res = await fetch(syncUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'syncAll', token: syncToken, records })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          document.getElementById('syncStatusText').textContent = '已同步雲端 ✓';
+          if (showAlert) showCloudMessage(`✅ 已成功將 ${records.length} 筆資料寫入「業配與電商記帳」分頁！`);
+        } else {
+          document.getElementById('syncStatusText').textContent = '上傳失敗';
+          if (showAlert) showCloudMessage('❌ 上傳失敗：' + (json.message || '未知錯誤'), true);
+        }
+      } catch (e) {
+        document.getElementById('syncStatusText').textContent = '已送出同步';
+        if (showAlert) showCloudMessage('✅ 同步指令已發送！請至 Google 試算表查看「業配與電商記帳」分頁。');
+      }
+    }
+
+    async function saveAndUploadCloud() {
+      syncUrl = document.getElementById('gasUrlInput').value.trim();
+      syncToken = document.getElementById('gasTokenInput').value.trim();
+      if (!syncUrl) return showCloudMessage('請先貼上 Google Apps Script 網址！', true);
+      localStorage.setItem(SYNC_URL_KEY, syncUrl);
+      localStorage.setItem(SYNC_TOKEN_KEY, syncToken);
+      updateSyncBadge();
+      await pushToCloud(true);
+    }
+
+    async function saveAndDownloadCloud() {
+      syncUrl = document.getElementById('gasUrlInput').value.trim();
+      syncToken = document.getElementById('gasTokenInput').value.trim();
+      if (!syncUrl) return showCloudMessage('請先貼上 Google Apps Script 網址！', true);
+      localStorage.setItem(SYNC_URL_KEY, syncUrl);
+      localStorage.setItem(SYNC_TOKEN_KEY, syncToken);
+      updateSyncBadge();
+      await fetchFromCloud(true);
+    }
+
+    function copyGasScript() {
+      copyTextToClipboard(GAS_BACKEND_CODE, '📋 已複製 GAS 後端程式碼！');
+    }
+
+    // ================= 🔒 鎖定與 Face ID 邏輯 =================
+    function initLockScreen() {
+      const sub = document.getElementById('lockSubtitle');
+      const hint = document.getElementById('lockFooterHint');
+      if (!savedPin) {
+        sub.textContent = '歡迎使用！請先設定 4 位數 PIN 碼';
+        hint.textContent = '設定後即可進入系統並綁定 Face ID';
+      } else {
+        sub.textContent = '請使用 Face ID 或輸入 PIN 碼解鎖';
+        hint.textContent = bioCredId ? '已啟用 Face ID，可點擊左下角刷臉' : '登入後可於右上角設定 Face ID';
+        if (bioCredId && window.PublicKeyCredential) {
+          setTimeout(() => triggerBiometricLogin(), 300);
+        }
+      }
+    }
+
+    function pressPin(digit) {
+      if (currentPinInput.length >= 4) return;
+      currentPinInput += digit;
+      updatePinDots();
+      if (currentPinInput.length === 4) setTimeout(() => verifyPin(), 120);
+    }
+
+    function backspacePin() {
+      currentPinInput = currentPinInput.slice(0, -1);
+      updatePinDots();
+    }
+
+    function updatePinDots() {
+      document.querySelectorAll('#pinDots span').forEach((dot, idx) => {
+        if (idx < currentPinInput.length) dot.classList.add('bg-coffee-700', 'scale-110');
+        else dot.classList.remove('bg-coffee-700', 'scale-110');
+      });
+    }
+
+    function verifyPin() {
+      if (!savedPin) {
+        savedPin = currentPinInput;
+        localStorage.setItem(PIN_KEY, savedPin);
+        unlockSuccess();
+        showToast('PIN 碼設定完成！');
+        return;
+      }
+      if (currentPinInput === savedPin) {
+        unlockSuccess();
+      } else {
+        const dotContainer = document.getElementById('pinDots');
+        dotContainer.classList.add('animate-shake');
+        document.getElementById('lockSubtitle').textContent = '❌ PIN 碼錯誤';
+        setTimeout(() => {
+          dotContainer.classList.remove('animate-shake');
+          currentPinInput = '';
+          updatePinDots();
+        }, 400);
+      }
+    }
+
+    function unlockSuccess() {
+      currentPinInput = '';
+      updatePinDots();
+      document.getElementById('lockScreen').classList.add('opacity-0', 'pointer-events-none');
+      if (syncUrl) fetchFromCloud();
+    }
+
+    function lockAppNow() {
+      document.getElementById('lockSubtitle').textContent = '已安全鎖定';
+      document.getElementById('lockScreen').classList.remove('opacity-0', 'pointer-events-none');
+    }
+
+    async function registerBiometrics() {
+      if (!window.PublicKeyCredential) return showToast('目前環境不支援生物辨識');
+      try {
+        const challenge = new Uint8Array(32); window.crypto.getRandomValues(challenge);
+        const userId = new Uint8Array(16); window.crypto.getRandomValues(userId);
+        const credential = await navigator.credentials.create({
+          publicKey: {
+            challenge, rp: { name: "Creator Ledger" },
+            user: { id: userId, name: "owner@creatorledger.local", displayName: "Creator" },
+            pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+            authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+            timeout: 60000
+          }
+        });
+        bioCredId = btoa(String.fromCharCode(...new Uint8Array(credential.rawId)));
+        localStorage.setItem(BIO_CRED_KEY, bioCredId);
+        updateBioStatusUI();
+        showToast('🎉 Face ID 綁定成功！');
+      } catch (err) {
+        showToast('綁定已取消或裝置不支援');
+      }
+    }
+
+    async function triggerBiometricLogin() {
+      if (!bioCredId) return showToast('請先解鎖並於右上角綁定 Face ID');
+      try {
+        const challenge = new Uint8Array(32); window.crypto.getRandomValues(challenge);
+        await navigator.credentials.get({
+          publicKey: {
+            challenge,
+            allowCredentials: [{ type: "public-key", id: Uint8Array.from(atob(bioCredId), c => c.charCodeAt(0)) }],
+            userVerification: "required",
+            timeout: 60000
+          }
+        });
+        unlockSuccess();
+      } catch (err) {
+        document.getElementById('lockSubtitle').textContent = '請輸入 PIN 碼解鎖';
+      }
+    }
+
+    function updateBioStatusUI() {
+      document.getElementById('bioBindStatus').innerHTML = bioCredId
+        ? '<span class="text-emerald-600 font-bold">✓ 已綁定 Face ID</span>'
+        : '尚未綁定';
+    }
+
+    function updatePinCode() {
+      const val = document.getElementById('newPinInput').value.trim();
+      if (!/^\d{4}$/.test(val)) return showToast('請輸入 4 位數字');
+      savedPin = val;
+      localStorage.setItem(PIN_KEY, savedPin);
+      document.getElementById('newPinInput').value = '';
+      showToast('PIN 碼更新成功！');
+    }
+
+    function requestClearAllLocalData() {
+      openConfirmModal('清空本機資料', '確定要清空本機所有紀錄嗎？（不影響已上傳至試算表的資料）', () => {
+        records = [];
+        localStorage.removeItem(STORAGE_KEY);
+        renderAll();
+        closeSyncModal();
+        showToast('已清空本機資料');
+      });
+    }
+
+    // ================= CSV 匯出 =================
+    function exportCSV() {
+      if (records.length === 0) return showToast('無資料可匯出');
+      const header = ['發文日期', '收入分類', '合作項目', '勞報單狀態', '稿費/獎金', '商品購買費', '商品費性質', '匯費與稅費扣除', '廠商應付金額', '實領入帳淨額', '扣除自費淨賺', '廠商預計匯款日', '實際收款日', '收款帳號', '窗口聯絡與備註'];
+      const modeMap = { reimburse: '廠商報銷', cost: '自費成本', info: '僅記錄' };
+      const rows = records.map(r => {
+        const f = computeRecordFinance(r);
+        return [
+          r.postDate, r.category, `"${String(r.projectName || '').replace(/"/g, '""')}"`, r.taxDocStatus,
+          f.fee, f.prod, modeMap[f.mode] || '廠商報銷', f.ded, f.receivable, f.netReceived, f.realProfit,
+          r.expectedPayDate || '', r.actualPayDate || '',
+          `"${String(r.bankAccount || '').replace(/"/g, '""')}"`,
+          `"${String(r.contactInfo || '').replace(/"/g, '""')}"`
+        ];
+      });
+      const csv = '\uFEFF' + [header, ...rows].map(e => e.join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `業配與電商記帳_${getTodayISO()}.csv`;
+      a.click();
+      showToast('📥 已匯出 CSV 備份檔');
+    }
+
+    // ================= 分頁與彈窗控制 =================
+    function switchTab(tab) {
+      ['pending', 'banks', 'history'].forEach(t => {
+        const isActive = t === tab;
+        document.getElementById(`view-${t}`).classList.toggle('hidden', !isActive);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = isActive
+          ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-coffee-600 text-white shadow-2xs transition flex items-center gap-1.5'
+          : 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-cream-100 text-coffee-600 hover:bg-cream-200 transition flex items-center gap-1.5';
+      });
+    }
+
+    function openAddModal() {
+      editingRecordId = null;
+      document.getElementById('recModalTitle').textContent = '新增收入／業配紀錄';
+      document.getElementById('recSubmitBtn').textContent = '儲存紀錄並同步雲端';
+      document.getElementById('recForm').reset();
+
+      document.getElementById('recCategory').value = '廠商業配';
+      syncSelectText('recCategory', 'recCategoryDisplay');
+      document.getElementById('recPostDate').value = getTodayISO();
+      syncDateText('recPostDate', 'recPostDateDisplay');
+      document.getElementById('recTaxDoc').value = '未填勞報單';
+      syncSelectText('recTaxDoc', 'recTaxDocDisplay');
+      document.getElementById('recProductCost').value = 0;
+      document.getElementById('recProductMode').value = 'reimburse';
+      syncSelectText('recProductMode', 'recProductModeDisplay');
+      document.getElementById('recDeduction').value = 0;
+      recalcAmounts();
+
+      document.getElementById('recExpectedDate').value = '';
+      syncDateText('recExpectedDate', 'recExpectedDateDisplay', '尚未設定預計匯款日');
+      document.getElementById('recActualDate').value = '';
+      syncDateText('recActualDate', 'recActualDateDisplay', '尚未收款（待入帳）');
+
+      renderBankDropdown();
+      renderQuickTemplates();
+      document.getElementById('addModal').classList.remove('hidden');
+    }
+    function closeAddModal() { editingRecordId = null; document.getElementById('addModal').classList.add('hidden'); }
+    function openTemplateModal() { document.getElementById('templateModal').classList.remove('hidden'); }
+    function closeTemplateModal() { document.getElementById('templateModal').classList.add('hidden'); }
+    function openBankModal() { renderBankManageList(); document.getElementById('bankModal').classList.remove('hidden'); }
+    function closeBankModal() { document.getElementById('bankModal').classList.add('hidden'); }
+    function openSecurityModal() { document.getElementById('securityModal').classList.remove('hidden'); }
+    function closeSecurityModal() { document.getElementById('securityModal').classList.add('hidden'); }
+    function openSyncModal() {
+      document.getElementById('gasUrlInput').value = syncUrl;
+      document.getElementById('gasTokenInput').value = syncToken;
+      document.getElementById('cloudTestMsg').classList.add('hidden');
+      document.getElementById('syncModal').classList.remove('hidden');
+    }
+    function closeSyncModal() { document.getElementById('syncModal').classList.add('hidden'); }
+
+    function updateSyncBadge() {
+      const dot = document.getElementById('syncDot');
+      const text = document.getElementById('syncStatusText');
+      if (syncUrl) {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 inline-block';
+        text.textContent = '已連結雲端';
+      } else {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0 inline-block';
+        text.textContent = '本機模式';
+      }
+    }
+  </script>
+</body>
+</html>
