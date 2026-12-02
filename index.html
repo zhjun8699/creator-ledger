@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>業配與電商收入管家</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
@@ -33,9 +33,43 @@
     }
   </script>
   <style>
-    body { background-color: #FAF7F2; color: #4A3728; -webkit-tap-highlight-color: transparent; }
-    .glass-card { background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(12px); border: 1px solid rgba(230, 220, 203, 0.85); }
-    .lock-screen-bg { background: radial-gradient(circle at top, #F3EDE2 0%, #FAF7F2 60%, #E6DCCB 100%); }
+    body {
+      background-color: #FAF7F2;
+      color: #4A3728;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(230, 220, 203, 0.85);
+    }
+    .lock-screen-bg {
+      background: radial-gradient(circle at top, #F3EDE2 0%, #FAF7F2 60%, #E6DCCB 100%);
+    }
+
+    /* Mobile Safari 100dvh 與安全區域修正 */
+    .safe-header {
+      padding-top: max(0.625rem, env(safe-area-inset-top));
+    }
+    .modal-backdrop {
+      height: 100vh;
+      height: 100dvh;
+    }
+    .modal-panel {
+      max-height: 84vh;
+      max-height: 84dvh;
+    }
+    @media (min-width: 640px) {
+      .modal-panel {
+        max-height: 88vh;
+        max-height: 88dvh;
+      }
+    }
+    .modal-scroll-body {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
 
     .unified-box {
       position: relative;
@@ -85,7 +119,6 @@
     }
     .animate-shake { animation: shake 0.25s ease-in-out 2; }
 
-    /* 隱藏橫向捲軸但保留滑動體驗 */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -100,22 +133,25 @@
   </div>
 
   <!-- ================= 自訂確認彈窗 ================= -->
-  <div id="confirmModal" class="fixed inset-0 z-[110] hidden bg-coffee-800/45 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-cream-50 w-full max-w-xs rounded-3xl p-5 shadow-xl border border-cream-200 space-y-4 text-center">
-      <div class="w-11 h-11 rounded-2xl bg-cream-200 text-coffee-700 mx-auto flex items-center justify-center text-lg font-bold">?</div>
-      <div class="space-y-1">
+  <div id="confirmModal" class="fixed inset-0 modal-backdrop z-[110] hidden bg-coffee-800/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-cream-50 w-full max-w-xs modal-panel rounded-3xl shadow-xl border border-cream-200 flex flex-col overflow-hidden">
+      <div class="shrink-0 flex items-center justify-between px-5 py-3.5 border-b border-cream-200 bg-cream-50">
         <h4 id="confirmTitle" class="font-bold text-sm text-coffee-800">確認操作</h4>
-        <p id="confirmMessage" class="text-xs text-coffee-500 leading-relaxed">確定要執行此動作嗎？</p>
+        <button type="button" onclick="closeConfirmModal(false)" class="w-7 h-7 rounded-full bg-cream-100 hover:bg-cream-200 text-coffee-600 flex items-center justify-center text-xs font-bold transition">✕</button>
       </div>
-      <div class="grid grid-cols-2 gap-2 pt-1">
-        <button onclick="closeConfirmModal(false)" class="py-2.5 rounded-xl bg-cream-200 hover:bg-cream-300 text-coffee-700 text-xs font-bold transition">取消</button>
-        <button onclick="closeConfirmModal(true)" class="py-2.5 rounded-xl bg-coffee-700 hover:bg-coffee-800 text-cream-50 text-xs font-bold transition">確定</button>
+      <div class="flex-1 overflow-y-auto modal-scroll-body px-5 py-4 text-center space-y-4">
+        <div class="w-11 h-11 rounded-2xl bg-cream-200 text-coffee-700 mx-auto flex items-center justify-center text-lg font-bold">?</div>
+        <p id="confirmMessage" class="text-xs text-coffee-500 leading-relaxed">確定要執行此動作嗎？</p>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="closeConfirmModal(false)" class="py-2.5 rounded-xl bg-cream-200 hover:bg-cream-300 text-coffee-700 text-xs font-bold transition">取消</button>
+          <button type="button" onclick="closeConfirmModal(true)" class="py-2.5 rounded-xl bg-coffee-700 hover:bg-coffee-800 text-cream-50 text-xs font-bold transition">確定</button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- ================= 🔒 鎖定畫面 ================= -->
-  <div id="lockScreen" class="fixed inset-0 z-[100] lock-screen-bg flex flex-col items-center justify-between p-6 select-none transition-opacity duration-300">
+  <div id="lockScreen" class="fixed inset-0 modal-backdrop z-[100] lock-screen-bg flex flex-col items-center justify-between p-6 select-none transition-opacity duration-300">
     <div class="w-full max-w-xs text-center mt-6">
       <div class="w-14 h-14 rounded-2xl bg-coffee-700 text-cream-50 mx-auto flex items-center justify-center shadow-md mb-3">
         <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -164,7 +200,7 @@
   </div>
 
   <!-- ================= 主導覽列 ================= -->
-  <header class="sticky top-0 z-30 glass-card px-2.5 py-2.5 shadow-sm">
+  <header class="sticky top-0 z-30 glass-card px-2.5 pb-2.5 safe-header shadow-sm">
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-1.5">
       <div class="flex items-center gap-1.5 min-w-0">
         <div class="w-7 h-7 rounded-lg bg-coffee-600 text-cream-50 flex items-center justify-center font-bold text-sm shadow-2xs shrink-0">
@@ -218,7 +254,7 @@
       <span id="periodSummaryBadge" class="text-[10px] font-bold text-coffee-500 px-2">顯示全部紀錄</span>
     </section>
 
-    <!-- 4 格統計看板（2x2 響應式） -->
+    <!-- 統計看板（3 卡片響應式佈局） -->
     <section class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
       <div class="col-span-2 bg-gradient-to-br from-coffee-600 to-coffee-700 text-cream-50 rounded-2xl p-3.5 shadow-md flex flex-col justify-between">
         <div class="flex items-center justify-between">
@@ -228,7 +264,7 @@
         <div class="text-2xl sm:text-3xl font-bold tracking-tight mt-1" id="statReceivedTotal">$0</div>
         <div class="flex items-center justify-between text-[11px] text-cream-200 mt-2 pt-2 border-t border-white/10 gap-2">
           <span class="truncate">待收款：<strong class="text-amber-200" id="statPendingTotal">$0</strong></span>
-          <span class="truncate" id="statOverdueWrap">逾期：<strong id="statOverdueText" class="text-cream-100">0 筆 ($0)</strong></span>
+          <span class="truncate">逾期：<strong id="statOverdueText" class="text-cream-100">0 筆 ($0)</strong></span>
         </div>
       </div>
 
@@ -240,7 +276,7 @@
 
       <div class="glass-card rounded-2xl p-3 shadow-2xs flex flex-col justify-between">
         <span class="text-[11px] text-coffee-400 font-medium">收款達成率</span>
-        <div class="text-xs font-bold text-coffee-700 mt-1 truncate" id="statReceiveRatio">已入帳 0%</div>
+        <div class="text-xs font-bold text-coffee-700 mt-1 truncate" id="statReceiveRatio">已入帳 0% / 待收 0%</div>
         <div class="w-full bg-cream-200 h-2 rounded-full overflow-hidden mt-2">
           <div id="statReceiveBar" class="bg-coffee-500 h-full transition-all duration-300" style="width: 0%"></div>
         </div>
@@ -267,7 +303,7 @@
       </div>
     </section>
 
-    <!-- 📊 月度收入統計（實收 vs. 應收） -->
+    <!-- 📊 年度月度收入統計（實收 vs. 應收） -->
     <section class="glass-card rounded-2xl p-4 shadow-2xs space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -282,12 +318,10 @@
         </div>
       </div>
 
-      <!-- 1月~12月橫向可捲動柱狀圖 -->
       <div class="overflow-x-auto no-scrollbar pb-1">
         <div id="monthlyBarChart" class="grid grid-cols-12 gap-1.5 min-w-[460px] items-end h-32 pt-4 px-1 border-b border-cream-200"></div>
       </div>
 
-      <!-- 年度累計摘要（報稅參考） -->
       <div class="flex items-center justify-between text-[11px] bg-cream-100/70 px-3 py-2 rounded-xl border border-cream-200/70">
         <span class="text-coffee-600">全年累計應收：<strong id="annualTotalReceivable" class="text-coffee-800">$0</strong></span>
         <span class="text-coffee-600">全年已入帳：<strong id="annualTotalReceived" class="text-emerald-700">$0</strong></span>
@@ -344,14 +378,14 @@
             <option value="ALL">全部收入分類</option>
             <option value="廠商業配">廠商業配</option>
             <option value="電商獎金">電商獎金</option>
-            <option value="分潤／團購">分潤／團購</option>
+            <option value="分潤/團購">分潤/團購</option>
             <option value="固定接案">固定接案</option>
-            <option value="其他收入">其他收入</option>
+            <option value="其他">其他</option>
           </select>
           <select id="filterStatus" onchange="renderAll()" class="bg-white border border-cream-200 rounded-xl px-2 py-1.5 text-xs text-coffee-700 font-medium focus:outline-none">
             <option value="ALL">全部收款狀態</option>
             <option value="PAID">已入帳</option>
-            <option value="PENDING">待入帳</option>
+            <option value="PENDING">待收款</option>
             <option value="OVERDUE">已逾期</option>
           </select>
           <select id="filterTaxDoc" onchange="renderAll()" class="bg-white border border-cream-200 rounded-xl px-2 py-1.5 text-xs text-coffee-700 font-medium focus:outline-none">
@@ -390,195 +424,200 @@
   </main>
 
   <!-- ================= 彈窗 1：新增 / 編輯收入紀錄 ================= -->
-  <div id="addModal" class="fixed inset-0 z-50 hidden bg-coffee-800/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-cream-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-4 sm:p-6 shadow-xl border border-cream-200 space-y-3.5 max-h-[92vh] overflow-y-auto">
+  <div id="addModal" class="fixed inset-0 modal-backdrop z-50 hidden bg-coffee-800/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream-50 w-full max-w-md modal-panel rounded-t-3xl sm:rounded-3xl shadow-xl border border-cream-200 flex flex-col overflow-hidden">
 
-      <div class="flex items-center justify-between border-b border-cream-200 pb-3">
+      <!-- 固定頂部 Header -->
+      <div class="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-cream-200 bg-cream-50">
         <h3 id="recModalTitle" class="font-bold text-base text-coffee-800">新增收入／業配紀錄</h3>
-        <button onclick="closeAddModal()" class="w-8 h-8 rounded-full bg-cream-100 hover:bg-cream-200 text-coffee-600 flex items-center justify-center text-base font-bold shrink-0 transition">✕</button>
+        <button type="button" onclick="closeAddModal()" class="w-8 h-8 rounded-full bg-cream-100 hover:bg-cream-200 text-coffee-600 flex items-center justify-center text-base font-bold shrink-0 transition">✕</button>
       </div>
 
-      <!-- 常用項目快捷鍵區塊 -->
-      <div class="space-y-1.5">
-        <div class="flex items-center justify-between">
-          <label class="block text-[11px] text-coffee-400 font-medium">常用項目模板（點擊帶入，可自由刪除 ✕）</label>
-          <button type="button" onclick="openTemplateModal()" class="text-[11px] text-coffee-600 hover:text-coffee-800 font-bold underline">+ 新增模板</button>
+      <!-- 內部獨立捲動 Body -->
+      <div class="flex-1 overflow-y-auto modal-scroll-body px-4 sm:px-6 py-3.5 pb-8 space-y-3.5">
+
+        <!-- 常用項目快捷鍵區塊 -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="block text-[11px] text-coffee-400 font-medium">常用項目模板（點擊帶入，可自由刪除 ✕）</label>
+            <button type="button" onclick="openTemplateModal()" class="text-[11px] text-coffee-600 hover:text-coffee-800 font-bold underline">+ 新增模板</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="quickTemplatesContainer"></div>
         </div>
-        <div class="flex flex-wrap gap-1.5" id="quickTemplatesContainer"></div>
-      </div>
 
-      <form id="recForm" onsubmit="saveRecord(event)" class="space-y-3">
-        <!-- 1. 收入分類 & 3. 發文日期 -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-xs font-medium text-coffee-600 mb-1">收入分類</label>
-            <div class="unified-box">
-              <span id="recCategoryDisplay" class="truncate">廠商業配</span>
-              <span class="text-coffee-500 text-xs shrink-0">▾</span>
-              <select id="recCategory" onchange="syncSelectText('recCategory','recCategoryDisplay')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-                <option value="廠商業配">廠商業配</option>
-                <option value="電商獎金">電商獎金</option>
-                <option value="分潤／團購">分潤／團購</option>
-                <option value="固定接案">固定接案</option>
-                <option value="其他收入">其他收入</option>
-              </select>
+        <form id="recForm" onsubmit="saveRecord(event)" class="space-y-3">
+          <!-- 收入分類 & 發文日期 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-medium text-coffee-600 mb-1">收入分類</label>
+              <div class="unified-box">
+                <span id="recCategoryDisplay" class="truncate">廠商業配</span>
+                <span class="text-coffee-500 text-xs shrink-0">▾</span>
+                <select id="recCategory" onchange="syncSelectText('recCategory','recCategoryDisplay')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                  <option value="廠商業配">廠商業配</option>
+                  <option value="電商獎金">電商獎金</option>
+                  <option value="分潤/團購">分潤/團購</option>
+                  <option value="固定接案">固定接案</option>
+                  <option value="其他">其他</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-coffee-600 mb-1">發文／結算日期</label>
+              <div class="unified-box">
+                <span id="recPostDateDisplay" class="truncate">2026年12月01日</span>
+                <span class="text-coffee-400 text-xs shrink-0">📅</span>
+                <input type="date" id="recPostDate" required onchange="syncDateText('recPostDate','recPostDateDisplay')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+              </div>
             </div>
           </div>
 
-          <div>
-            <label class="block text-xs font-medium text-coffee-600 mb-1">發文／結算日期</label>
+          <!-- 合作項目 & 勞報單狀態 -->
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-medium text-coffee-600 mb-1">合作項目（必填）</label>
+              <input type="text" id="recProjectName" placeholder="例：OO品牌精華液 Reels" required class="unified-input">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-coffee-600 mb-1">勞報單／發票</label>
+              <div class="unified-box">
+                <span id="recTaxDocDisplay" class="truncate">未填勞報單</span>
+                <span class="text-coffee-500 text-xs shrink-0">▾</span>
+                <select id="recTaxDoc" onchange="syncSelectText('recTaxDoc','recTaxDocDisplay')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                  <option value="未填勞報單">未填勞報單</option>
+                  <option value="已寄出勞報單">已寄出勞報單</option>
+                  <option value="已開發票">已開發票</option>
+                  <option value="免填">免填</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 金額、商品費、扣款與即時試算面板 -->
+          <div class="p-3 rounded-2xl bg-cream-100/80 border border-cream-200 space-y-2.5">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="min-w-0">
+                <label class="block text-xs font-medium text-coffee-600 mb-1">稿費／獎金 (NT$)</label>
+                <input type="number" step="1" min="0" id="recFee" oninput="recalcAmounts()" placeholder="例: 6500" required class="unified-input">
+              </div>
+              <div class="min-w-0">
+                <label class="block text-xs font-medium text-coffee-600 mb-1">商品購買費 (NT$)</label>
+                <input type="number" step="1" min="0" id="recProductCost" value="0" oninput="recalcAmounts()" placeholder="例: 1200" class="unified-input">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-coffee-500 mb-1">商品購買費性質</label>
+              <div class="unified-box">
+                <span id="recProductModeDisplay" class="truncate">廠商報銷（加入應收）</span>
+                <span class="text-coffee-500 text-xs shrink-0">▾</span>
+                <select id="recProductMode" onchange="syncSelectText('recProductMode','recProductModeDisplay'); recalcAmounts();" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                  <option value="reimburse">廠商報銷（加入應收）</option>
+                  <option value="self">自費成本（從淨賺扣除）</option>
+                  <option value="note">僅記錄（不計入應收）</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 匯費與稅費扣除 + 4 個快捷試算鈕 -->
+            <div class="space-y-1.5 pt-1 border-t border-cream-200/80">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-medium text-coffee-600">匯費與稅費扣除 (NT$)</label>
+                <input type="number" step="1" min="0" id="recDeduction" value="0" oninput="recalcAmounts()" class="w-24 px-2.5 py-1 text-right rounded-lg bg-white border border-cream-200 text-xs font-bold text-coffee-800 focus:outline-none">
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="applyQuickDeduction('remit')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-200 text-[10px] font-bold text-coffee-700 transition">匯費 -15</button>
+                <button type="button" onclick="applyQuickDeduction('nhi')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-200 text-[10px] font-bold text-coffee-700 transition">二代健保 2.11%</button>
+                <button type="button" onclick="applyQuickDeduction('tax')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-200 text-[10px] font-bold text-coffee-700 transition">所得稅 10%</button>
+                <button type="button" onclick="applyQuickDeduction('zero')" class="px-2 py-1 rounded-lg bg-cream-200/70 hover:bg-cream-200 text-[10px] font-bold text-coffee-500 transition">歸零</button>
+              </div>
+            </div>
+
+            <!-- 即時金額試算結果 -->
+            <div class="pt-2 border-t border-cream-200 space-y-1 text-xs">
+              <div class="flex items-center justify-between text-coffee-600">
+                <span>廠商應付金額：</span>
+                <span id="previewReceivable" class="font-bold">$0</span>
+              </div>
+              <div class="flex items-center justify-between text-coffee-800">
+                <span class="font-bold">實領入帳淨額（對帳用）：</span>
+                <span id="previewNetReceived" class="font-bold text-sm text-emerald-700">$0</span>
+              </div>
+              <div id="previewRealProfitRow" class="hidden flex items-center justify-between text-amber-800 pt-1 border-t border-cream-200/60">
+                <span class="font-medium">扣除自費真實淨賺：</span>
+                <span id="previewRealProfit" class="font-bold">$0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 廠商預計匯款日 + 4 個快捷按鈕 -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-medium text-coffee-600">廠商預計匯款日</label>
             <div class="unified-box">
-              <span id="recPostDateDisplay" class="truncate">2026年12月01日</span>
+              <span id="recExpectedDateDisplay" class="truncate text-coffee-400">尚未設定預計匯款日</span>
               <span class="text-coffee-400 text-xs shrink-0">📅</span>
-              <input type="date" id="recPostDate" required onchange="syncDateText('recPostDate','recPostDateDisplay')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-            </div>
-          </div>
-        </div>
-
-        <!-- 2. 合作項目 & 4. 勞報單狀態 -->
-        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
-          <div class="sm:col-span-3">
-            <label class="block text-xs font-medium text-coffee-600 mb-1">合作項目（必填）</label>
-            <input type="text" id="recProjectName" placeholder="例：OO品牌精華液 Reels" required class="unified-input">
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-medium text-coffee-600 mb-1">勞報單／發票</label>
-            <div class="unified-box">
-              <span id="recTaxDocDisplay" class="truncate">未填勞報單</span>
-              <span class="text-coffee-500 text-xs shrink-0">▾</span>
-              <select id="recTaxDoc" onchange="syncSelectText('recTaxDoc','recTaxDocDisplay')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-                <option value="未填勞報單">未填勞報單</option>
-                <option value="已寄出勞報單">已寄出勞報單</option>
-                <option value="已開發票">已開發票</option>
-                <option value="免填">免填</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <!-- 5~8. 金額、商品費、扣款與即時試算面板 -->
-        <div class="p-3 rounded-2xl bg-cream-100/80 border border-cream-200 space-y-2.5">
-          <div class="grid grid-cols-2 gap-2.5">
-            <div class="min-w-0">
-              <label class="block text-xs font-medium text-coffee-600 mb-1">稿費／獎金 (NT$)</label>
-              <input type="number" step="1" min="0" id="recFee" oninput="recalcAmounts()" placeholder="例: 6500" required class="unified-input">
-            </div>
-            <div class="min-w-0">
-              <label class="block text-xs font-medium text-coffee-600 mb-1">商品購買費 (NT$)</label>
-              <input type="number" step="1" min="0" id="recProductCost" value="0" oninput="recalcAmounts()" placeholder="例: 1200" class="unified-input">
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-[11px] font-medium text-coffee-500 mb-1">商品購買費性質</label>
-            <div class="unified-box">
-              <span id="recProductModeDisplay" class="truncate">廠商報銷（加入應收）</span>
-              <span class="text-coffee-500 text-xs shrink-0">▾</span>
-              <select id="recProductMode" onchange="syncSelectText('recProductMode','recProductModeDisplay'); recalcAmounts();" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-                <option value="reimburse">廠商報銷（加入應收）</option>
-                <option value="cost">自費成本（從淨利扣除）</option>
-                <option value="info">僅記錄（不計入帳務）</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- 匯費與稅費扣除 + 4 個快捷試算鈕 -->
-          <div class="space-y-1.5 pt-1 border-t border-cream-200/80">
-            <div class="flex items-center justify-between gap-2">
-              <label class="text-xs font-medium text-coffee-600">匯費與稅費扣除 (NT$)</label>
-              <input type="number" step="1" min="0" id="recDeduction" value="0" oninput="recalcAmounts()" class="w-24 px-2.5 py-1 text-right rounded-lg bg-white border border-cream-200 text-xs font-bold text-coffee-800 focus:outline-none">
+              <input type="date" id="recExpectedDate" onchange="syncDateText('recExpectedDate','recExpectedDateDisplay','尚未設定預計匯款日')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="applyQuickDeduction('remit')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-200 text-[10px] font-bold text-coffee-700 transition">匯費 -15</button>
-              <button type="button" onclick="applyQuickDeduction('nhi')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-200 text-[10px] font-bold text-coffee-700 transition">二代健保 2.11%</button>
-              <button type="button" onclick="applyQuickDeduction('tax')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-200 text-[10px] font-bold text-coffee-700 transition">所得稅 10%</button>
-              <button type="button" onclick="applyQuickDeduction('zero')" class="px-2 py-1 rounded-lg bg-cream-200/70 hover:bg-cream-200 text-[10px] font-bold text-coffee-500 transition">歸零</button>
+              <button type="button" onclick="setQuickExpectedDate('plus15')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-100 text-[10px] font-bold text-coffee-600 transition">+15天</button>
+              <button type="button" onclick="setQuickExpectedDate('plus30')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-100 text-[10px] font-bold text-coffee-600 transition">+30天</button>
+              <button type="button" onclick="setQuickExpectedDate('next15')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-100 text-[10px] font-bold text-coffee-600 transition">次月15日</button>
+              <button type="button" onclick="setQuickExpectedDate('next25')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-100 text-[10px] font-bold text-coffee-600 transition">次月25日</button>
             </div>
           </div>
 
-          <!-- 即時金額試算結果 -->
-          <div class="pt-2 border-t border-cream-200 space-y-1 text-xs">
-            <div class="flex items-center justify-between text-coffee-600">
-              <span>廠商應付金額：</span>
-              <span id="previewReceivable" class="font-bold">$0</span>
+          <!-- 實際收款日 -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="block text-xs font-medium text-coffee-600">實際收款日（留空視為待收款）</label>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="setActualDateToday()" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">設為今天</button>
+                <button type="button" onclick="clearActualDate()" class="text-[10px] font-bold text-coffee-500 bg-cream-100 border border-cream-200 px-2 py-0.5 rounded-lg">清除</button>
+              </div>
             </div>
-            <div class="flex items-center justify-between text-coffee-800">
-              <span class="font-bold">實領入帳淨額（對帳用）：</span>
-              <span id="previewNetReceived" class="font-bold text-sm text-emerald-700">$0</span>
-            </div>
-            <div id="previewRealProfitRow" class="hidden flex items-center justify-between text-amber-800 pt-1 border-t border-cream-200/60">
-              <span class="font-medium">扣除自費真實淨賺：</span>
-              <span id="previewRealProfit" class="font-bold">$0</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 9. 廠商預計匯款日 + 4 個快捷按鈕 -->
-        <div class="space-y-1.5">
-          <label class="block text-xs font-medium text-coffee-600">廠商預計匯款日</label>
-          <div class="unified-box">
-            <span id="recExpectedDateDisplay" class="truncate text-coffee-400">尚未設定預計匯款日</span>
-            <span class="text-coffee-400 text-xs shrink-0">📅</span>
-            <input type="date" id="recExpectedDate" onchange="syncDateText('recExpectedDate','recExpectedDateDisplay','尚未設定預計匯款日')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-          </div>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" onclick="setQuickExpectedDate('plus15')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-100 text-[10px] font-bold text-coffee-600 transition">+15天</button>
-            <button type="button" onclick="setQuickExpectedDate('plus30')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-100 text-[10px] font-bold text-coffee-600 transition">+30天</button>
-            <button type="button" onclick="setQuickExpectedDate('next15')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-100 text-[10px] font-bold text-coffee-600 transition">次月15日</button>
-            <button type="button" onclick="setQuickExpectedDate('next25')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 hover:bg-cream-100 text-[10px] font-bold text-coffee-600 transition">次月25日</button>
-          </div>
-        </div>
-
-        <!-- 10. 實際收款日 -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
-            <label class="block text-xs font-medium text-coffee-600">實際收款日（留空視為待收款）</label>
-            <div class="flex gap-1.5">
-              <button type="button" onclick="setActualDateToday()" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">設為今天</button>
-              <button type="button" onclick="clearActualDate()" class="text-[10px] font-bold text-coffee-500 bg-cream-100 border border-cream-200 px-2 py-0.5 rounded-lg">清除</button>
+            <div class="unified-box">
+              <span id="recActualDateDisplay" class="truncate text-coffee-400">尚未收款（待入帳）</span>
+              <span class="text-coffee-400 text-xs shrink-0">💰</span>
+              <input type="date" id="recActualDate" onchange="syncDateText('recActualDate','recActualDateDisplay','尚未收款（待入帳）')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
             </div>
           </div>
-          <div class="unified-box">
-            <span id="recActualDateDisplay" class="truncate text-coffee-400">尚未收款（待入帳）</span>
-            <span class="text-coffee-400 text-xs shrink-0">💰</span>
-            <input type="date" id="recActualDate" onchange="syncDateText('recActualDate','recActualDateDisplay','尚未收款（待入帳）')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-          </div>
-        </div>
 
-        <!-- 11. 收款帳號下拉選單 -->
-        <div class="space-y-1">
-          <div class="flex items-center justify-between">
-            <label class="block text-xs font-medium text-coffee-600">收款帳號</label>
-            <button type="button" onclick="openBankModal()" class="text-[11px] text-coffee-600 hover:text-coffee-800 font-bold underline">+ 管理銀行</button>
+          <!-- 收款帳號下拉選單 -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label class="block text-xs font-medium text-coffee-600">收款帳號</label>
+              <button type="button" onclick="openBankModal()" class="text-[11px] text-coffee-600 hover:text-coffee-800 font-bold underline">+ 管理銀行</button>
+            </div>
+            <div class="unified-box">
+              <span id="recBankDisplay" class="truncate">中國信託</span>
+              <span class="text-coffee-500 text-xs shrink-0">▾</span>
+              <select id="recBankAccount" onchange="syncSelectText('recBankAccount','recBankDisplay')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"></select>
+            </div>
           </div>
-          <div class="unified-box">
-            <span id="recBankDisplay" class="truncate">國泰世華</span>
-            <span class="text-coffee-500 text-xs shrink-0">▾</span>
-            <select id="recBankAccount" onchange="syncSelectText('recBankAccount','recBankDisplay')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"></select>
+
+          <!-- 窗口聯絡備註 -->
+          <div>
+            <label class="block text-xs font-medium text-coffee-600 mb-1">窗口聯絡備註（選填）</label>
+            <input type="text" id="recContactInfo" placeholder="例：窗口小美 / LINE: @brand / 需附發票" class="unified-input">
           </div>
-        </div>
 
-        <!-- 12. 窗口聯絡與備註 -->
-        <div>
-          <label class="block text-xs font-medium text-coffee-600 mb-1">窗口聯絡與備註（選填）</label>
-          <input type="text" id="recContactInfo" placeholder="例：窗口小美 / LINE: @brand / 需附發票" class="unified-input">
-        </div>
-
-        <button type="submit" id="recSubmitBtn" class="w-full py-3 rounded-xl bg-coffee-600 hover:bg-coffee-700 text-white font-bold text-xs shadow-sm transition">
-          儲存紀錄並同步雲端
-        </button>
-      </form>
+          <button type="submit" id="recSubmitBtn" class="w-full py-3 rounded-xl bg-coffee-600 hover:bg-coffee-700 text-white font-bold text-xs shadow-sm transition">
+            儲存紀錄並同步雲端
+          </button>
+        </form>
+      </div>
     </div>
   </div>
 
   <!-- ================= 彈窗 1.5：新增常用項目模板 ================= -->
-  <div id="templateModal" class="fixed inset-0 z-[60] hidden bg-coffee-800/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-cream-50 w-full max-w-sm rounded-3xl p-5 shadow-xl border border-cream-200 space-y-3.5">
-      <div class="flex items-center justify-between border-b border-cream-200 pb-3">
+  <div id="templateModal" class="fixed inset-0 modal-backdrop z-[60] hidden bg-coffee-800/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream-50 w-full max-w-sm modal-panel rounded-t-3xl sm:rounded-3xl shadow-xl border border-cream-200 flex flex-col overflow-hidden">
+      <div class="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-cream-200 bg-cream-50">
         <h3 class="font-bold text-sm text-coffee-800">新增常用項目模板</h3>
-        <button onclick="closeTemplateModal()" class="w-7 h-7 rounded-full bg-cream-100 text-coffee-500 flex items-center justify-center text-xs font-bold">✕</button>
+        <button type="button" onclick="closeTemplateModal()" class="w-8 h-8 rounded-full bg-cream-100 text-coffee-600 flex items-center justify-center text-sm font-bold">✕</button>
       </div>
-      <div class="space-y-2.5">
+      <div class="flex-1 overflow-y-auto modal-scroll-body px-4 sm:px-6 py-3.5 pb-8 space-y-3">
         <div>
           <label class="block text-xs font-medium text-coffee-600 mb-1">模板按鈕名稱</label>
           <input type="text" id="tplLabel" placeholder="例：🎥 短影音業配" class="unified-input">
@@ -591,9 +630,9 @@
             <select id="tplCategory" onchange="syncSelectText('tplCategory','tplCatDisplay')" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
               <option value="廠商業配">廠商業配</option>
               <option value="電商獎金">電商獎金</option>
-              <option value="分潤／團購">分潤／團購</option>
+              <option value="分潤/團購">分潤/團購</option>
               <option value="固定接案">固定接案</option>
-              <option value="其他收入">其他收入</option>
+              <option value="其他">其他</option>
             </select>
           </div>
         </div>
@@ -601,110 +640,115 @@
           <label class="block text-xs font-medium text-coffee-600 mb-1">預設稿費金額（選填）</label>
           <input type="number" id="tplFee" placeholder="例: 5000" class="unified-input">
         </div>
-        <button onclick="saveCustomTemplate()" class="w-full py-2.5 rounded-xl bg-coffee-600 text-white text-xs font-bold">儲存模板</button>
+        <button type="button" onclick="saveCustomTemplate()" class="w-full py-2.5 rounded-xl bg-coffee-600 hover:bg-coffee-700 text-white text-xs font-bold transition">儲存模板</button>
       </div>
     </div>
   </div>
 
-  <!-- ================= 彈窗 2：🏦 管理銀行帳號 ================= -->
-  <div id="bankModal" class="fixed inset-0 z-[60] hidden bg-coffee-800/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-cream-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-xl border border-cream-200 space-y-4 max-h-[85vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-cream-200 pb-3">
-        <h3 class="font-bold text-base text-coffee-800">🏦 管理常用收款銀行</h3>
-        <button onclick="closeBankModal()" class="w-8 h-8 rounded-full bg-cream-100 text-coffee-600 flex items-center justify-center font-bold">✕</button>
+  <!-- ================= 彈窗 2：🏦 管理收款銀行帳號 ================= -->
+  <div id="bankModal" class="fixed inset-0 modal-backdrop z-[60] hidden bg-coffee-800/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream-50 w-full max-w-md modal-panel rounded-t-3xl sm:rounded-3xl shadow-xl border border-cream-200 flex flex-col overflow-hidden">
+      <div class="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-cream-200 bg-cream-50">
+        <h3 class="font-bold text-base text-coffee-800">🏦 管理收款銀行帳號</h3>
+        <button type="button" onclick="closeBankModal()" class="w-8 h-8 rounded-full bg-cream-100 text-coffee-600 flex items-center justify-center font-bold">✕</button>
       </div>
-
-      <div class="p-3.5 rounded-2xl bg-white border border-cream-200 space-y-2.5">
-        <div class="text-xs font-bold text-coffee-700">新增收款銀行帳號</div>
-        <div class="grid grid-cols-2 gap-2">
-          <input type="text" id="newBankName" placeholder="銀行名稱 (例: 國泰世華)" class="unified-input">
-          <input type="text" id="newBankNote" placeholder="後五碼或備註 (選填)" class="unified-input">
-        </div>
-        <button onclick="addNewBank()" class="w-full py-2.5 rounded-xl bg-coffee-600 hover:bg-coffee-700 text-white text-xs font-bold transition">＋ 加入常用銀行</button>
-      </div>
-
-      <div class="space-y-2">
-        <div class="text-xs font-bold text-coffee-600">已儲存的銀行列表</div>
-        <div id="bankManageList" class="space-y-2"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= 彈窗 3：👤 Face ID 設定 ================= -->
-  <div id="securityModal" class="fixed inset-0 z-50 hidden bg-coffee-800/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-cream-50 w-full max-w-md rounded-3xl p-5 shadow-xl border border-cream-200 space-y-4">
-      <div class="flex items-center justify-between border-b border-cream-200 pb-3">
-        <h3 class="font-bold text-base text-coffee-800">👤 Face ID 與安全設定</h3>
-        <button onclick="closeSecurityModal()" class="w-8 h-8 rounded-full bg-cream-100 text-coffee-600 flex items-center justify-center font-bold">✕</button>
-      </div>
-      <div class="p-4 rounded-2xl bg-white border border-cream-200 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="text-xs font-bold text-coffee-800">Face ID 生物辨識登入</div>
-            <div id="bioBindStatus" class="text-[11px] text-coffee-400 mt-0.5 truncate">尚未綁定</div>
+      <div class="flex-1 overflow-y-auto modal-scroll-body px-4 sm:px-6 py-3.5 pb-8 space-y-4">
+        <div class="p-3.5 rounded-2xl bg-white border border-cream-200 space-y-2.5">
+          <div class="text-xs font-bold text-coffee-700">新增收款銀行帳號</div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="newBankName" placeholder="銀行名稱 (例: 國泰世華)" class="unified-input">
+            <input type="text" id="newBankNote" placeholder="後五碼或備註 (選填)" class="unified-input">
           </div>
-          <button onclick="registerBiometrics()" class="px-3 py-2 rounded-xl bg-coffee-600 text-white text-xs font-bold shrink-0">綁定此裝置</button>
+          <button type="button" onclick="addNewBank()" class="w-full py-2.5 rounded-xl bg-coffee-600 hover:bg-coffee-700 text-white text-xs font-bold transition">＋ 加入常用銀行</button>
         </div>
-      </div>
-      <div class="p-4 rounded-2xl bg-white border border-cream-200 space-y-2.5">
-        <label class="block text-xs font-bold text-coffee-800">修改 4 位數備用 PIN 碼</label>
-        <div class="flex gap-2">
-          <input type="password" id="newPinInput" maxlength="4" pattern="\d{4}" placeholder="輸入 4 位數字" class="flex-1 unified-input">
-          <button onclick="updatePinCode()" class="px-4 py-2 rounded-xl bg-coffee-700 text-white text-xs font-bold shrink-0">更新</button>
+
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-coffee-600">已儲存的銀行列表</div>
+          <div id="bankManageList" class="space-y-2"></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ================= 彈窗 4：☁️ Google 雲端設定 ================= -->
-  <div id="syncModal" class="fixed inset-0 z-50 hidden bg-coffee-800/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-cream-50 w-full max-w-md rounded-3xl p-5 shadow-xl border border-cream-200 space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-cream-200 pb-3">
+  <!-- ================= 彈窗 3：👤 Face ID 與安全設定 ================= -->
+  <div id="securityModal" class="fixed inset-0 modal-backdrop z-50 hidden bg-coffee-800/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream-50 w-full max-w-md modal-panel rounded-t-3xl sm:rounded-3xl shadow-xl border border-cream-200 flex flex-col overflow-hidden">
+      <div class="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-cream-200 bg-cream-50">
+        <h3 class="font-bold text-base text-coffee-800">👤 Face ID 與安全設定</h3>
+        <button type="button" onclick="closeSecurityModal()" class="w-8 h-8 rounded-full bg-cream-100 text-coffee-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div class="flex-1 overflow-y-auto modal-scroll-body px-4 sm:px-6 py-3.5 pb-8 space-y-4">
+        <div class="p-4 rounded-2xl bg-white border border-cream-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-coffee-800">Face ID 生物辨識登入</div>
+              <div id="bioBindStatus" class="text-[11px] text-coffee-400 mt-0.5 truncate">尚未綁定</div>
+            </div>
+            <button type="button" onclick="registerBiometrics()" class="px-3 py-2 rounded-xl bg-coffee-600 text-white text-xs font-bold shrink-0">綁定此裝置</button>
+          </div>
+        </div>
+        <div class="p-4 rounded-2xl bg-white border border-cream-200 space-y-2.5">
+          <label class="block text-xs font-bold text-coffee-800">修改 4 位數備用 PIN 碼</label>
+          <div class="flex gap-2">
+            <input type="password" id="newPinInput" maxlength="4" pattern="\d{4}" placeholder="輸入 4 位數字" class="flex-1 unified-input">
+            <button type="button" onclick="updatePinCode()" class="px-4 py-2 rounded-xl bg-coffee-700 text-white text-xs font-bold shrink-0">更新</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 彈窗 4：☁️ 雲端試算表連線管理 ================= -->
+  <div id="syncModal" class="fixed inset-0 modal-backdrop z-50 hidden bg-coffee-800/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream-50 w-full max-w-md modal-panel rounded-t-3xl sm:rounded-3xl shadow-xl border border-cream-200 flex flex-col overflow-hidden">
+      <div class="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-cream-200 bg-cream-50">
         <h3 class="font-bold text-base text-coffee-800">☁️ 雲端試算表連線管理</h3>
-        <button onclick="closeSyncModal()" class="w-8 h-8 rounded-full bg-cream-100 text-coffee-600 flex items-center justify-center font-bold">✕</button>
+        <button type="button" onclick="closeSyncModal()" class="w-8 h-8 rounded-full bg-cream-100 text-coffee-600 flex items-center justify-center font-bold">✕</button>
       </div>
 
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-coffee-700 mb-1">Google Apps Script 網頁應用程式網址</label>
-          <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/....../exec" class="unified-input">
+      <div class="flex-1 overflow-y-auto modal-scroll-body px-4 sm:px-6 py-3.5 pb-8 space-y-4">
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-coffee-700 mb-1">Google Apps Script 網頁應用程式網址</label>
+            <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/....../exec" class="unified-input">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-coffee-700 mb-1">雲端安全密碼 (選填，若後端沒設請留空)</label>
+            <input type="password" id="gasTokenInput" placeholder="預設留空即可" class="unified-input">
+          </div>
+          <div id="cloudTestMsg" class="text-xs font-medium text-coffee-600 bg-cream-100 p-2.5 rounded-xl hidden"></div>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-coffee-700 mb-1">雲端安全密碼 (選填，若後端沒設請留空)</label>
-          <input type="password" id="gasTokenInput" placeholder="預設留空即可" class="unified-input">
-        </div>
-        <div id="cloudTestMsg" class="text-xs font-medium text-coffee-600 bg-cream-100 p-2.5 rounded-xl hidden"></div>
-      </div>
 
-      <div class="grid grid-cols-2 gap-2 pt-1">
-        <button onclick="saveAndUploadCloud()" class="py-2.5 px-3 rounded-xl bg-coffee-600 hover:bg-coffee-700 text-white text-xs font-bold transition">
-          ⬆️ 儲存並上傳至試算表
-        </button>
-        <button onclick="saveAndDownloadCloud()" class="py-2.5 px-3 rounded-xl bg-cream-200 hover:bg-cream-300 text-coffee-800 text-xs font-bold transition">
-          ⬇️ 從試算表下載覆蓋
-        </button>
-      </div>
-
-      <!-- 折疊式 Google Apps Script 後端程式碼區塊 -->
-      <details class="p-3.5 rounded-2xl bg-white border border-cream-200 space-y-2 group">
-        <summary class="text-xs font-bold text-coffee-800 cursor-pointer flex items-center justify-between list-none">
-          <span>📋 展開／複製 Google Apps Script 後端程式碼</span>
-          <span class="text-coffee-400 text-[10px] group-open:rotate-180 transition-transform">▼</span>
-        </summary>
-        <div class="pt-2 space-y-2">
-          <p class="text-[11px] text-coffee-500 leading-relaxed">
-            在試算表點選「擴充功能 ＞ Apps Script」，貼上以下程式碼並部署為「網頁應用程式」（存取權限設為「所有人」），再將 <code class="bg-cream-100 px-1 rounded">/exec</code> 網址貼到上方。分頁名稱將自動建立為「<strong>業配與電商記帳</strong>」（16 欄位）。
-          </p>
-          <button type="button" onclick="copyGasScript()" class="w-full py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">
-            📋 一鍵複製完整 GAS 程式碼
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="saveAndUploadCloud()" class="py-2.5 px-3 rounded-xl bg-coffee-600 hover:bg-coffee-700 text-white text-xs font-bold transition">
+            ⬆️ 儲存並上傳至試算表
           </button>
-          <pre id="gasCodePreview" class="text-[10px] bg-cream-50 border border-cream-200 rounded-xl p-2.5 overflow-x-auto max-h-40 text-coffee-700 font-mono"></pre>
+          <button type="button" onclick="saveAndDownloadCloud()" class="py-2.5 px-3 rounded-xl bg-cream-200 hover:bg-cream-300 text-coffee-800 text-xs font-bold transition">
+            ⬇️ 從試算表下載覆蓋
+          </button>
         </div>
-      </details>
 
-      <div class="flex justify-between items-center pt-2 border-t border-cream-200">
-        <span class="text-[11px] text-coffee-400">試算表分頁：「業配與電商記帳」</span>
-        <button onclick="requestClearAllLocalData()" class="text-xs text-red-600 hover:underline font-medium">清空本機資料</button>
+        <!-- 折疊式 Google Apps Script 後端程式碼區塊 -->
+        <details class="p-3.5 rounded-2xl bg-white border border-cream-200 space-y-2 group">
+          <summary class="text-xs font-bold text-coffee-800 cursor-pointer flex items-center justify-between list-none">
+            <span>📋 展開／複製 Google Apps Script 後端程式碼</span>
+            <span class="text-coffee-400 text-[10px] group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="pt-2 space-y-2">
+            <p class="text-[11px] text-coffee-500 leading-relaxed">
+              在試算表點選「擴充功能 ＞ Apps Script」，清空預設程式碼後貼上以下內容並部署為「網頁應用程式」（權限設為「所有人」），再將 <code class="bg-cream-100 px-1 rounded">/exec</code> 網址貼到上方。
+            </p>
+            <button type="button" onclick="copyGasScript()" class="w-full py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">
+              📋 一鍵複製程式碼
+            </button>
+            <pre id="gasCodePreview" class="text-[10px] bg-cream-50 border border-cream-200 rounded-xl p-2.5 overflow-x-auto max-h-40 text-coffee-700 font-mono"></pre>
+          </div>
+        </details>
+
+        <div class="flex justify-between items-center pt-2 border-t border-cream-200">
+          <span class="text-[11px] text-coffee-400">試算表分頁：「業配與電商記帳」</span>
+          <button type="button" onclick="requestClearAllLocalData()" class="text-xs text-red-600 hover:underline font-medium">清空本機資料</button>
+        </div>
       </div>
     </div>
   </div>
@@ -717,37 +761,31 @@
     const PIN_KEY = 'creator_ledger_v2_pin';
     const BIO_CRED_KEY = 'creator_ledger_v2_bio_cred';
     const BANKS_KEY = 'creator_ledger_v2_banks';
-    const TEMPLATES_KEY = 'creator_ledger_v2_templates';
+    const TEMPLATES_KEY = 'creator_ledger_v3_templates';
 
     let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
     let syncUrl = localStorage.getItem(SYNC_URL_KEY) || '';
     let syncToken = localStorage.getItem(SYNC_TOKEN_KEY) || '';
     let savedPin = localStorage.getItem(PIN_KEY) || '';
     let bioCredId = localStorage.getItem(BIO_CRED_KEY) || '';
-
     let currentPinInput = '';
     let editingRecordId = null;
-    let periodMode = 'ALL'; // 'ALL' | 'YEAR' | 'MONTH'
-    let confirmCallback = null;
+    let periodMode = 'ALL';
     let toastTimer = null;
+    let confirmCallback = null;
 
     const PIE_COLORS = ['#6E523B', '#A68A71', '#C89F81', '#8C6D53', '#D5C5AD', '#4A3728'];
 
     const DEFAULT_BANKS = [
-      { id: 'b1', name: '國泰世華', note: '' },
-      { id: 'b2', name: '中國信託', note: '' },
+      { id: 'b1', name: '中國信託', note: '' },
+      { id: 'b2', name: '國泰世華', note: '' },
       { id: 'b3', name: '玉山銀行', note: '' },
-      { id: 'b4', name: '台新銀行 Richart', note: '' },
-      { id: 'b5', name: 'LINE Bank', note: '' },
-      { id: 'b6', name: '郵局', note: '' }
+      { id: 'b4', name: '台新銀行', note: '' },
+      { id: 'b5', name: '郵局', note: '' }
     ];
 
     const DEFAULT_TEMPLATES = [
-      { id: 't1', label: '🎬 影片業配 ($6,500)', projectName: '影片業配', category: '廠商業配', fee: 6500 },
-      { id: 't2', label: '📸 圖文業配 ($3,500)', projectName: '圖文業配', category: '廠商業配', fee: 3500 },
-      { id: 't3', label: '🛒 Mixx 電商獎金', projectName: 'Mixx 電商獎金', category: '電商獎金', fee: '' },
-      { id: 't4', label: '🔗 分潤／團購結算', projectName: '分潤／團購結算', category: '分潤／團購', fee: '' },
-      { id: 't5', label: '💼 固定接案月結', projectName: '固定接案月結', category: '固定接案', fee: '' }
+      { id: 'tpl_ec', label: '🛍️ Mixx 電商獎金', category: '電商獎金', item: 'Mixx 電商獎金', fee: 0 }
     ];
 
     const GAS_BACKEND_CODE = `// Creator Ledger · 業配與電商收入管家 Google Apps Script 後端 (16 欄位)
@@ -755,10 +793,10 @@ const SHEET_NAME = '業配與電商記帳';
 const SECRET_TOKEN = ''; // 若需要安全密碼，請在此填入並與網頁端保持一致
 
 const HEADERS = [
-  'ID', '收入分類', '合作項目', '發文日期', '勞報單狀態',
-  '稿費/獎金', '商品購買費', '商品費性質', '匯費與稅費扣除',
-  '廠商應付金額', '實領入帳淨額', '扣除自費淨賺',
-  '廠商預計匯款日', '實際收款日', '收款帳號', '窗口聯絡與備註'
+  'id', 'postDate', 'category', 'projectName', 'fee', 'productCost',
+  'productCostType', 'deduction', 'netAmount', 'realProfit',
+  'expectedPayDate', 'actualPayDate', 'bankAccount', 'laborStatus',
+  'contactInfo', 'updatedAt'
 ];
 
 function getOrCreateSheet() {
@@ -794,18 +832,19 @@ function doGet(e) {
     if (!r[0]) continue;
     data.push({
       id: String(r[0]),
-      category: String(r[1] || '廠商業配'),
-      projectName: String(r[2] || ''),
-      postDate: formatDateCell(r[3]),
-      taxDocStatus: String(r[4] || '未填勞報單'),
-      feeAmount: Number(r[5] || 0),
-      productCost: Number(r[6] || 0),
-      productCostMode: String(r[7] || 'reimburse'),
-      deduction: Number(r[8] || 0),
-      expectedPayDate: formatDateCell(r[12]),
-      actualPayDate: formatDateCell(r[13]),
-      bankAccount: String(r[14] || ''),
-      contactInfo: String(r[15] || '')
+      postDate: formatDateCell(r[1]),
+      category: String(r[2] || '廠商業配'),
+      projectName: String(r[3] || ''),
+      fee: Number(r[4] || 0),
+      productCost: Number(r[5] || 0),
+      productCostType: String(r[6] || 'reimburse'),
+      deduction: Number(r[7] || 0),
+      expectedPayDate: formatDateCell(r[10]),
+      actualPayDate: formatDateCell(r[11]),
+      bankAccount: String(r[12] || ''),
+      laborStatus: String(r[13] || '未填勞報單'),
+      contactInfo: String(r[14] || ''),
+      updatedAt: String(r[15] || '')
     });
   }
   return ContentService.createTextOutput(JSON.stringify({ status: 'success', data }))
@@ -820,37 +859,37 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
     const sheet = getOrCreateSheet();
-    const records = Array.isArray(payload.records) ? payload.records : [];
+    const list = Array.isArray(payload.records) ? payload.records : [];
     sheet.clearContents();
-    const rows = [HEADERS].concat(records.map(r => {
-      const fee = Number(r.feeAmount || 0);
+    const rows = [HEADERS].concat(list.map(r => {
+      const fee = Number(r.fee ?? r.feeAmount ?? 0);
       const prod = Number(r.productCost || 0);
-      const mode = r.productCostMode || 'reimburse';
+      const mode = r.productCostType || r.productCostMode || 'reimburse';
       const ded = Number(r.deduction || 0);
       const receivable = mode === 'reimburse' ? (fee + prod) : fee;
-      const netReceived = receivable - ded;
-      const realProfit = mode === 'cost' ? (netReceived - prod) : netReceived;
+      const netAmount = receivable - ded;
+      const realProfit = (mode === 'self' || mode === 'cost') ? (netAmount - prod) : netAmount;
       return [
         r.id || '',
+        r.postDate || '',
         r.category || '廠商業配',
         r.projectName || '',
-        r.postDate || '',
-        r.taxDocStatus || '未填勞報單',
         fee,
         prod,
         mode,
         ded,
-        receivable,
-        netReceived,
+        netAmount,
         realProfit,
         r.expectedPayDate || '',
         r.actualPayDate || '',
         r.bankAccount || '',
-        r.contactInfo || ''
+        r.laborStatus || r.taxDocStatus || '未填勞報單',
+        r.contactInfo || '',
+        r.updatedAt || new Date().toISOString()
       ];
     }));
     sheet.getRange(1, 1, rows.length, HEADERS.length).setValues(rows);
-    return ContentService.createTextOutput(JSON.stringify({ status: 'success', count: records.length }))
+    return ContentService.createTextOutput(JSON.stringify({ status: 'success', count: list.length }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
@@ -868,6 +907,16 @@ function doPost(e) {
       renderQuickTemplates();
       renderAll();
     });
+
+    // ================= 背景滾動鎖定控制 =================
+    const ALL_MODAL_IDS = ['addModal', 'templateModal', 'bankModal', 'securityModal', 'syncModal', 'confirmModal'];
+    function syncBodyScrollLock() {
+      const anyOpen = ALL_MODAL_IDS.some(id => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      });
+      document.body.style.overflow = anyOpen ? 'hidden' : '';
+    }
 
     // ================= Toast & 自訂確認彈窗 =================
     function showToast(msg) {
@@ -887,10 +936,12 @@ function doPost(e) {
       document.getElementById('confirmMessage').textContent = message;
       confirmCallback = onConfirm;
       document.getElementById('confirmModal').classList.remove('hidden');
+      syncBodyScrollLock();
     }
 
     function closeConfirmModal(confirmed) {
       document.getElementById('confirmModal').classList.add('hidden');
+      syncBodyScrollLock();
       if (confirmed && typeof confirmCallback === 'function') confirmCallback();
       confirmCallback = null;
     }
@@ -940,14 +991,15 @@ function doPost(e) {
     }
 
     function computeRecordFinance(r) {
-      const fee = Number(r.feeAmount) || 0;
-      const prod = Number(r.productCost) || 0;
-      const mode = r.productCostMode || 'reimburse';
-      const ded = Number(r.deduction) || 0;
+      const fee = Number(r.fee ?? r.feeAmount ?? 0);
+      const prod = Number(r.productCost || 0);
+      const rawMode = r.productCostType || r.productCostMode || 'reimburse';
+      const mode = rawMode === 'cost' ? 'self' : rawMode === 'info' ? 'note' : rawMode;
+      const ded = Number(r.deduction || 0);
 
       const receivable = mode === 'reimburse' ? (fee + prod) : fee;
       const netReceived = receivable - ded;
-      const realProfit = mode === 'cost' ? (netReceived - prod) : netReceived;
+      const realProfit = mode === 'self' ? (netReceived - prod) : netReceived;
       return { fee, prod, mode, ded, receivable, netReceived, realProfit };
     }
 
@@ -1056,12 +1108,12 @@ function doPost(e) {
       if (!t) return;
       document.getElementById('recCategory').value = t.category;
       syncSelectText('recCategory', 'recCategoryDisplay');
-      document.getElementById('recProjectName').value = t.projectName;
-      if (t.fee !== '' && t.fee !== undefined) {
+      document.getElementById('recProjectName').value = t.item || t.projectName || '';
+      if (t.fee !== '' && t.fee !== undefined && Number(t.fee) > 0) {
         document.getElementById('recFee').value = t.fee;
       }
       recalcAmounts();
-      showToast(`已帶入模板：${t.projectName}`);
+      showToast(`已帶入模板：${t.item || t.projectName}`);
     }
 
     function saveCustomTemplate() {
@@ -1071,7 +1123,13 @@ function doPost(e) {
       if (!label) return showToast('請輸入模板名稱！');
       const list = getManagedTemplates();
       const displayLabel = feeVal ? `${label} ($${Number(feeVal).toLocaleString()})` : label;
-      list.push({ id: 't_' + Date.now(), label: displayLabel, projectName: label, category, fee: feeVal ? Number(feeVal) : '' });
+      list.push({
+        id: 'tpl_' + Date.now(),
+        label: displayLabel,
+        item: label,
+        category,
+        fee: feeVal ? Number(feeVal) : 0
+      });
       localStorage.setItem(TEMPLATES_KEY, JSON.stringify(list));
       document.getElementById('tplLabel').value = '';
       document.getElementById('tplFee').value = '';
@@ -1122,7 +1180,7 @@ function doPost(e) {
               <div class="text-xs font-bold text-coffee-800 truncate">${b.name}</div>
               ${b.note ? `<div class="text-[10px] text-coffee-400 truncate">${b.note}</div>` : ''}
             </div>
-            <button onclick="removeBank('${b.id}')" class="px-2 py-1 rounded-lg bg-cream-100 hover:bg-red-50 text-coffee-500 hover:text-red-600 text-xs font-bold transition">刪除</button>
+            <button type="button" onclick="removeBank('${b.id}')" class="px-2 py-1 rounded-lg bg-cream-100 hover:bg-red-50 text-coffee-500 hover:text-red-600 text-xs font-bold transition">刪除</button>
           </div>
         `).join('');
     }
@@ -1168,16 +1226,16 @@ function doPost(e) {
 
     function recalcAmounts() {
       const fin = computeRecordFinance({
-        feeAmount: document.getElementById('recFee').value,
+        fee: document.getElementById('recFee').value,
         productCost: document.getElementById('recProductCost').value,
-        productCostMode: document.getElementById('recProductMode').value,
+        productCostType: document.getElementById('recProductMode').value,
         deduction: document.getElementById('recDeduction').value
       });
       document.getElementById('previewReceivable').textContent = '$' + fin.receivable.toLocaleString();
       document.getElementById('previewNetReceived').textContent = (fin.netReceived < 0 ? '-$' : '$') + Math.abs(fin.netReceived).toLocaleString();
 
       const profitRow = document.getElementById('previewRealProfitRow');
-      if (fin.mode === 'cost' && fin.prod > 0) {
+      if (fin.mode === 'self' && fin.prod > 0) {
         profitRow.classList.remove('hidden');
         document.getElementById('previewRealProfit').textContent = (fin.realProfit < 0 ? '-$' : '$') + Math.abs(fin.realProfit).toLocaleString();
       } else {
@@ -1215,10 +1273,10 @@ function doPost(e) {
         category: document.getElementById('recCategory').value,
         projectName: document.getElementById('recProjectName').value.trim(),
         postDate: document.getElementById('recPostDate').value,
-        taxDocStatus: document.getElementById('recTaxDoc').value,
-        feeAmount: Number(document.getElementById('recFee').value) || 0,
+        laborStatus: document.getElementById('recTaxDoc').value,
+        fee: Number(document.getElementById('recFee').value) || 0,
         productCost: Number(document.getElementById('recProductCost').value) || 0,
-        productCostMode: document.getElementById('recProductMode').value,
+        productCostType: document.getElementById('recProductMode').value,
         deduction: Number(document.getElementById('recDeduction').value) || 0,
         expectedPayDate: document.getElementById('recExpectedDate').value || '',
         actualPayDate: document.getElementById('recActualDate').value || '',
@@ -1255,12 +1313,14 @@ function doPost(e) {
       document.getElementById('recPostDate').value = String(r.postDate || '').slice(0, 10);
       syncDateText('recPostDate', 'recPostDateDisplay');
       document.getElementById('recProjectName').value = r.projectName || '';
-      document.getElementById('recTaxDoc').value = r.taxDocStatus || '未填勞報單';
+      document.getElementById('recTaxDoc').value = r.laborStatus || r.taxDocStatus || '未填勞報單';
       syncSelectText('recTaxDoc', 'recTaxDocDisplay');
 
-      document.getElementById('recFee').value = r.feeAmount ?? 0;
+      document.getElementById('recFee').value = r.fee ?? r.feeAmount ?? 0;
       document.getElementById('recProductCost').value = r.productCost ?? 0;
-      document.getElementById('recProductMode').value = r.productCostMode || 'reimburse';
+      const rawMode = r.productCostType || r.productCostMode || 'reimburse';
+      const normMode = rawMode === 'cost' ? 'self' : rawMode === 'info' ? 'note' : rawMode;
+      document.getElementById('recProductMode').value = normMode;
       syncSelectText('recProductMode', 'recProductModeDisplay');
       document.getElementById('recDeduction').value = r.deduction ?? 0;
       recalcAmounts();
@@ -1270,9 +1330,10 @@ function doPost(e) {
       document.getElementById('recActualDate').value = String(r.actualPayDate || '').slice(0, 10);
       syncDateText('recActualDate', 'recActualDateDisplay', '尚未收款（待入帳）');
 
-      renderBankDropdown(r.bankAccount || '國泰世華');
+      renderBankDropdown(r.bankAccount || '中國信託');
       document.getElementById('recContactInfo').value = r.contactInfo || '';
       document.getElementById('addModal').classList.remove('hidden');
+      syncBodyScrollLock();
     }
 
     async function markPaidToday(id) {
@@ -1294,7 +1355,8 @@ function doPost(e) {
       const expText = r.expectedPayDate ? `原預計匯款日為 ${formatShortDate(r.expectedPayDate)}，` : '';
       const msg = `${greeting}向您確認「${r.projectName}」（發文日期：${formatShortDate(r.postDate)}）的款項進度。${expText}應收金額為 NT$${fin.receivable.toLocaleString()}，指定收款帳號為「${r.bankAccount || '先前提供之帳號'}」。再麻煩協助確認是否已安排匯款，感謝您的協助！`;
 
-      if (r.taxDocStatus === '未填勞報單') {
+      const labor = r.laborStatus || r.taxDocStatus || '未填勞報單';
+      if (labor === '未填勞報單') {
         copyTextToClipboard(msg, '📋 已複製催款文案（⚠️ 提醒：此案尚未填寫勞報單）');
       } else {
         copyTextToClipboard(msg, '📋 已複製催款文案，可直接貼上送出！');
@@ -1323,7 +1385,6 @@ function doPost(e) {
       refreshYearOptions();
       const periodRecords = getFilteredPeriodRecords();
 
-      // 1. 看板統計
       let receivedTotal = 0;
       let pendingTotal = 0;
       let overdueCount = 0;
@@ -1360,20 +1421,13 @@ function doPost(e) {
 
       const grandTotal = Math.max(0, receivedTotal) + Math.max(0, pendingTotal);
       const pct = grandTotal > 0 ? Math.round((Math.max(0, receivedTotal) / grandTotal) * 100) : 0;
-      document.getElementById('statReceiveRatio').textContent = `已入帳 ${pct}% / 待收 ${100 - pct}%`;
+      document.getElementById('statReceiveRatio').textContent = `已入帳 ${pct}% / 待收 ${grandTotal > 0 ? 100 - pct : 0}%`;
       document.getElementById('statReceiveBar').style.width = `${pct}%`;
 
-      // 2. 圓餅圖 & 月度柱狀圖
       renderPieChart(periodRecords);
       renderMonthlyChart();
-
-      // 3. 分頁 1：待收款追蹤
       renderPendingTab(periodRecords);
-
-      // 4. 分頁 2：各銀行彙總
       renderBanksTab(periodRecords);
-
-      // 5. 分頁 3：全部明細
       renderHistoryTab(periodRecords);
     }
 
@@ -1385,7 +1439,7 @@ function doPost(e) {
       list.forEach(r => {
         const val = Math.max(0, computeRecordFinance(r).netReceived);
         if (val <= 0) return;
-        const cat = r.category || '其他收入';
+        const cat = r.category || '其他';
         map[cat] = (map[cat] || 0) + val;
         total += val;
       });
@@ -1495,11 +1549,9 @@ function doPost(e) {
         .sort((a, b) => {
           const sa = getRecordStatus(a);
           const sb = getRecordStatus(b);
-          // 逾期天數最多排最前
           if (sa.code === 'OVERDUE' && sb.code === 'OVERDUE') return sb.days - sa.days;
           if (sa.code === 'OVERDUE') return -1;
           if (sb.code === 'OVERDUE') return 1;
-          // 其次依預計匯款日由近到遠
           const da = a.expectedPayDate || '9999-12-31';
           const db = b.expectedPayDate || '9999-12-31';
           return da.localeCompare(db);
@@ -1519,13 +1571,14 @@ function doPost(e) {
       grid.innerHTML = pendingList.map(r => {
         const fin = computeRecordFinance(r);
         const st = getRecordStatus(r);
+        const labor = r.laborStatus || r.taxDocStatus || '未填勞報單';
         let statusHtml = `<span class="px-2 py-0.5 rounded-md bg-cream-200 text-coffee-700 text-[10px] font-bold">⏳ ${st.label}</span>`;
         if (st.code === 'OVERDUE') statusHtml = `<span class="px-2 py-0.5 rounded-md bg-red-100 text-red-700 text-[10px] font-bold">⚠️ ${st.label}</span>`;
         else if (st.code === 'TODAY') statusHtml = `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">📅 ${st.label}</span>`;
         else if (st.code === 'SOON') statusHtml = `<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">⏰ ${st.label}</span>`;
 
         const prodNote = fin.prod > 0
-          ? ` / 商品 $${fin.prod.toLocaleString()}(${fin.mode === 'reimburse' ? '報銷' : fin.mode === 'cost' ? '自費' : '記錄'})`
+          ? ` / 商品 $${fin.prod.toLocaleString()}(${fin.mode === 'reimburse' ? '報銷' : fin.mode === 'self' ? '自費' : '記錄'})`
           : '';
 
         return `
@@ -1536,7 +1589,7 @@ function doPost(e) {
                   <div class="flex items-center flex-wrap gap-1">
                     ${statusHtml}
                     <span class="px-1.5 py-0.5 rounded bg-cream-100 border border-cream-200 text-coffee-700 text-[10px] font-bold">${r.category}</span>
-                    ${getTaxDocBadge(r.taxDocStatus)}
+                    ${getTaxDocBadge(labor)}
                   </div>
                   <h4 class="font-bold text-sm text-coffee-800 break-words pt-0.5">${r.projectName}</h4>
                 </div>
@@ -1634,7 +1687,7 @@ function doPost(e) {
                 <span class="text-base font-bold text-emerald-700">$${Math.round(b.received).toLocaleString()}</span>
               </div>
               <div class="text-right">
-                <span class="text-[10px] text-coffee-400 block">待入帳金額 (${b.pendingCount} 筆)</span>
+                <span class="text-[10px] text-coffee-400 block">待收款應收 (${b.pendingCount} 筆)</span>
                 <span class="text-base font-bold text-amber-700">$${Math.round(b.pending).toLocaleString()}</span>
               </div>
             </div>
@@ -1666,9 +1719,10 @@ function doPost(e) {
         .sort((a, b) => (b.postDate || '').localeCompare(a.postDate || '') || String(b.id).localeCompare(String(a.id)))
         .filter(r => {
           const st = getRecordStatus(r);
+          const labor = r.laborStatus || r.taxDocStatus || '未填勞報單';
           const matchKw = !kw || (r.projectName || '').toLowerCase().includes(kw) || (r.contactInfo || '').toLowerCase().includes(kw);
           const matchCat = catVal === 'ALL' || r.category === catVal;
-          const matchTax = taxVal === 'ALL' || r.taxDocStatus === taxVal;
+          const matchTax = taxVal === 'ALL' || labor === taxVal;
           const matchBank = bankVal === 'ALL' || (r.bankAccount || '未指定銀行') === bankVal;
           let matchStatus = true;
           if (statusVal === 'PAID') matchStatus = st.code === 'PAID';
@@ -1683,13 +1737,14 @@ function doPost(e) {
         : filtered.map(r => {
             const fin = computeRecordFinance(r);
             const st = getRecordStatus(r);
+            const labor = r.laborStatus || r.taxDocStatus || '未填勞報單';
             return `
               <tr class="hover:bg-cream-100/40 transition">
                 <td class="py-3 px-3 font-medium text-coffee-700 whitespace-nowrap">${formatShortDate(r.postDate)}</td>
                 <td class="py-3 px-3 min-w-[150px]">
                   <div class="flex items-center flex-wrap gap-1 mb-0.5">
                     <span class="px-1.5 py-0.5 rounded bg-cream-200 text-coffee-800 text-[10px] font-bold">${r.category}</span>
-                    ${getTaxDocBadge(r.taxDocStatus)}
+                    ${getTaxDocBadge(labor)}
                   </div>
                   <div class="font-bold text-coffee-800">${r.projectName}</div>
                   ${r.contactInfo ? `<div class="text-[10px] text-coffee-400 truncate max-w-[170px]">👤 ${r.contactInfo}</div>` : ''}
@@ -1939,12 +1994,13 @@ function doPost(e) {
     // ================= CSV 匯出 =================
     function exportCSV() {
       if (records.length === 0) return showToast('無資料可匯出');
-      const header = ['發文日期', '收入分類', '合作項目', '勞報單狀態', '稿費/獎金', '商品購買費', '商品費性質', '匯費與稅費扣除', '廠商應付金額', '實領入帳淨額', '扣除自費淨賺', '廠商預計匯款日', '實際收款日', '收款帳號', '窗口聯絡與備註'];
-      const modeMap = { reimburse: '廠商報銷', cost: '自費成本', info: '僅記錄' };
+      const header = ['發文日期', '收入分類', '合作項目', '勞報單狀態', '稿費/獎金', '商品購買費', '商品費性質', '匯費與稅費扣除', '廠商應付金額', '實領入帳淨額', '扣除自費淨賺', '廠商預計匯款日', '實際收款日', '收款帳號', '窗口聯絡備註'];
+      const modeMap = { reimburse: '廠商報銷', self: '自費成本', note: '僅記錄' };
       const rows = records.map(r => {
         const f = computeRecordFinance(r);
+        const labor = r.laborStatus || r.taxDocStatus || '未填勞報單';
         return [
-          r.postDate, r.category, `"${String(r.projectName || '').replace(/"/g, '""')}"`, r.taxDocStatus,
+          r.postDate, r.category, `"${String(r.projectName || '').replace(/"/g, '""')}"`, labor,
           f.fee, f.prod, modeMap[f.mode] || '廠商報銷', f.ded, f.receivable, f.netReceived, f.realProfit,
           r.expectedPayDate || '', r.actualPayDate || '',
           `"${String(r.bankAccount || '').replace(/"/g, '""')}"`,
@@ -1997,21 +2053,49 @@ function doPost(e) {
       renderBankDropdown();
       renderQuickTemplates();
       document.getElementById('addModal').classList.remove('hidden');
+      syncBodyScrollLock();
     }
-    function closeAddModal() { editingRecordId = null; document.getElementById('addModal').classList.add('hidden'); }
-    function openTemplateModal() { document.getElementById('templateModal').classList.remove('hidden'); }
-    function closeTemplateModal() { document.getElementById('templateModal').classList.add('hidden'); }
-    function openBankModal() { renderBankManageList(); document.getElementById('bankModal').classList.remove('hidden'); }
-    function closeBankModal() { document.getElementById('bankModal').classList.add('hidden'); }
-    function openSecurityModal() { document.getElementById('securityModal').classList.remove('hidden'); }
-    function closeSecurityModal() { document.getElementById('securityModal').classList.add('hidden'); }
+    function closeAddModal() {
+      editingRecordId = null;
+      document.getElementById('addModal').classList.add('hidden');
+      syncBodyScrollLock();
+    }
+    function openTemplateModal() {
+      document.getElementById('templateModal').classList.remove('hidden');
+      syncBodyScrollLock();
+    }
+    function closeTemplateModal() {
+      document.getElementById('templateModal').classList.add('hidden');
+      syncBodyScrollLock();
+    }
+    function openBankModal() {
+      renderBankManageList();
+      document.getElementById('bankModal').classList.remove('hidden');
+      syncBodyScrollLock();
+    }
+    function closeBankModal() {
+      document.getElementById('bankModal').classList.add('hidden');
+      syncBodyScrollLock();
+    }
+    function openSecurityModal() {
+      document.getElementById('securityModal').classList.remove('hidden');
+      syncBodyScrollLock();
+    }
+    function closeSecurityModal() {
+      document.getElementById('securityModal').classList.add('hidden');
+      syncBodyScrollLock();
+    }
     function openSyncModal() {
       document.getElementById('gasUrlInput').value = syncUrl;
       document.getElementById('gasTokenInput').value = syncToken;
       document.getElementById('cloudTestMsg').classList.add('hidden');
       document.getElementById('syncModal').classList.remove('hidden');
+      syncBodyScrollLock();
     }
-    function closeSyncModal() { document.getElementById('syncModal').classList.add('hidden'); }
+    function closeSyncModal() {
+      document.getElementById('syncModal').classList.add('hidden');
+      syncBodyScrollLock();
+    }
 
     function updateSyncBadge() {
       const dot = document.getElementById('syncDot');
